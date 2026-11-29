@@ -732,15 +732,151 @@ async function chatMessages({ request, env }, url) {
 
 // ---------- Admin (password + signed session cookie) ----------
 const COOKIE = 'ibj_admin';
-async function adminLogin({ request, env }) {
+// ---------- Admin two-step login (authenticator app + recovery codes) ----------
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+function b32enc(bytes) { let bits = 0, val = 0, out = ''; for (const b of bytes) { val = (val << 8) | b; bits += 8; while (bits >= 5) { out += B32[(val >>> (bits - 5)) & 31]; bits -= 5; } } if (bits > 0) out += B32[(val << (5 - bits)) & 31]; return out; }
+function b32dec(str) { str = String(str).replace(/[\s=-]/g, '').toUpperCase(); let bits = 0, val = 0; const out = []; for (const c of str) { const i = B32.indexOf(c); if (i < 0) return null; val = (val << 5) | i; bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } } return new Uint8Array(out); }
+async function totpAt(secret, step) {
+  const key = await crypto.subtle.importKey('raw', b32dec(secret), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  const msg = new Uint8Array(8); let n = step; for (let i = 7; i >= 0; i--) { msg[i] = n & 255; n = Math.floor(n / 256); }
+  const h = new Uint8Array(await crypto.subtle.sign('HMAC', key, msg)); const o = h[19] & 15;
+  return String((((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3]) % 1000000).padStart(6, '0');
+}
+async function adminSecurityRow(env) { try { return await env.DB.prepare('SELECT totp_secret,enabled,last_step FROM admin_security WHERE id=1').first(); } catch { return null; } }
+async function totpCheck(env, code) {
+  const row = await adminSecurityRow(env);
+  if (!row || !row.totp_secret) return false;
+  const now = Math.floor(Date.now() / 30000);
+  for (const d of [-1, 0, 1]) {
+    const st = now + d;
+    if (st <= row.last_step) continue; // a code can only be used once
+    if (safeEq(await totpAt(row.totp_secret, st), code)) { const u = await env.DB.prepare('UPDATE admin_security SET last_step=? WHERE id=1 AND last_step<?').bind(st, st).run(); return u.meta.changes === 1; }
+  }
+  return false;
+}
+async function useRecovery(env, code) {
+  const c = String(code).toLowerCase().replace(/[^a-f0-9]/g, '');
+  if (c.length !== 10) return false;
+  const u = await env.DB.prepare('UPDATE admin_recovery SET used=1 WHERE code_hash=? AND used=0').bind(await sha256('rc:' + c)).run();
+  return u.meta.changes === 1;
+}
+async function logAdminLogin(env, request, ok, note) {
+  try {
+    await env.DB.prepare('INSERT INTO admin_login_log(at,ip_hash,ok,note) VALUES(?,?,?,?)').bind(Date.now(), (await ipHash(request, env)).slice(0, 12), ok ? 1 : 0, note + ' · ' + (request.headers.get('cf-ipcountry') || '??')).run();
+    await env.DB.prepare('DELETE FROM admin_login_log WHERE id < (SELECT MAX(id) FROM admin_login_log) - 200').run();
+  } catch { /* log table not created yet */ }
+}
+async function adminLogin({ request, env, waitUntil }) {
   if (!env.ADMIN_PASSWORD || !env.SESSION_SECRET) return json({ error: 'Admin login is not configured yet.' }, 503);
-  if (!(await limit(env, 'al:' + (await ipHash(request, env)), 5, 900))) return json({ error: 'Too many attempts. Please wait 15 minutes.' }, 429);
+  if (!(await limit(env, 'al:' + (await ipHash(request, env)), 8, 900))) return json({ error: 'Too many attempts. Please wait 15 minutes.' }, 429);
   const b = await readJSON(request, 2000);
   const same = safeEq(await sha256('pw:' + clean(b.password, 200)), await sha256('pw:' + env.ADMIN_PASSWORD));
-  if (!same) return json({ error: 'Incorrect password.' }, 401);
+  if (!same) { await logAdminLogin(env, request, false, 'wrong password'); return json({ error: 'Incorrect password.' }, 401); }
+  const sec = await adminSecurityRow(env);
+  let how = 'password';
+  if (sec && sec.enabled) {
+    const code = clean(b.code, 24).replace(/\s/g, '');
+    if (!code) return json({ need2fa: true });
+    if (!(await limit(env, 'a2:' + (await ipHash(request, env)), 6, 900))) return json({ error: 'Too many attempts. Please wait 15 minutes.' }, 429);
+    const isTotp = /^\d{6}$/.test(code);
+    const ok = isTotp ? await totpCheck(env, code) : await useRecovery(env, code);
+    if (!ok) { await logAdminLogin(env, request, false, 'wrong code'); return json({ error: 'That code is not right, or it was already used.', need2fa: true }, 401); }
+    how = isTotp ? 'password + app code' : 'password + RECOVERY code';
+  }
   const exp = Date.now() + 12 * 3600e3;
   const val = exp + '.' + (await hmac(env.SESSION_SECRET, 'admin.' + exp));
+  await logAdminLogin(env, request, true, how);
+  const alert = notifyAdmin(env, 'IBJSTUDIO admin sign-in', 'Someone signed in to your IBJSTUDIO admin page.\nTime (UTC): ' + new Date().toISOString() + '\nCountry: ' + (request.headers.get('cf-ipcountry') || 'unknown') + '\nMethod: ' + how + '\n\nIf this was not you, change ADMIN_PASSWORD and SESSION_SECRET in Cloudflare right now.');
+  if (waitUntil) waitUntil(alert); else await alert;
   return json({ ok: true }, 200, { 'set-cookie': `${COOKIE}=${val}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=43200` });
+}
+async function adminSecurity({ env }) {
+  const row = await adminSecurityRow(env);
+  let logins = [];
+  try { logins = (await env.DB.prepare('SELECT at,ok,note FROM admin_login_log ORDER BY id DESC LIMIT 20').all()).results; } catch { /* ignore */ }
+  return json({ enabled: !!(row && row.enabled), logins });
+}
+async function admin2faStart({ env }) {
+  const row = await adminSecurityRow(env);
+  if (row && row.enabled) return json({ error: 'Two-step login is already on.' }, 400);
+  const secret = b32enc(crypto.getRandomValues(new Uint8Array(20)));
+  await env.DB.prepare('INSERT INTO admin_security(id,totp_secret,enabled,last_step,updated_at) VALUES(1,?,0,0,?) ON CONFLICT(id) DO UPDATE SET totp_secret=excluded.totp_secret,enabled=0,last_step=0,updated_at=excluded.updated_at').bind(secret, Date.now()).run();
+  return json({ ok: true, secret: secret.match(/.{1,4}/g).join(' '), uri: 'otpauth://totp/IBJSTUDIO:admin?secret=' + secret + '&issuer=IBJSTUDIO' });
+}
+async function admin2faEnable({ request, env }) {
+  const row = await adminSecurityRow(env);
+  if (!row || !row.totp_secret || row.enabled) return json({ error: 'Start the setup first.' }, 400);
+  if (!(await limit(env, 'a2e', 10, 900))) return json({ error: 'Too many attempts. Please wait.' }, 429);
+  const b = await readJSON(request, 500);
+  if (!/^\d{6}$/.test(clean(b.code, 10)) || !(await totpCheck(env, clean(b.code, 10)))) return json({ error: 'That code is not right. Check the setup key and try the newest code.' }, 400);
+  await env.DB.prepare('DELETE FROM admin_recovery').run();
+  const codes = [];
+  for (let i = 0; i < 10; i++) { const c = rand(5); codes.push(c.slice(0, 5) + '-' + c.slice(5)); await env.DB.prepare('INSERT INTO admin_recovery(code_hash,used,created_at) VALUES(?,0,?)').bind(await sha256('rc:' + c), Date.now()).run(); }
+  await env.DB.prepare('UPDATE admin_security SET enabled=1,updated_at=? WHERE id=1').bind(Date.now()).run();
+  return json({ ok: true, recovery: codes });
+}
+async function admin2faDisable({ request, env }) {
+  const b = await readJSON(request, 1000);
+  if (!(await limit(env, 'a2d', 6, 900))) return json({ error: 'Too many attempts. Please wait.' }, 429);
+  if (!safeEq(await sha256('pw:' + clean(b.password, 200)), await sha256('pw:' + env.ADMIN_PASSWORD))) return json({ error: 'Incorrect password.' }, 401);
+  const code = clean(b.code, 24).replace(/\s/g, '');
+  const ok = /^\d{6}$/.test(code) ? await totpCheck(env, code) : await useRecovery(env, code);
+  if (!ok) return json({ error: 'That code is not right.' }, 401);
+  await env.DB.prepare('DELETE FROM admin_security').run(); await env.DB.prepare('DELETE FROM admin_recovery').run();
+  return json({ ok: true });
+}
+
+// ---------- Admin backup and restore ----------
+async function rowsOf(env, q) { try { return (await env.DB.prepare(q).all()).results; } catch { return []; } }
+async function adminBackup({ env }, url) {
+  const what = url.searchParams.get('what');
+  let data;
+  if (what === 'content') data = { format: 'ibjstudio-content-backup', version: 1, created: new Date().toISOString(),
+    prompts: await rowsOf(env, 'SELECT product_id,content FROM prompts'),
+    prompt_variants: await rowsOf(env, 'SELECT product_id,platform,label,content,instructions FROM prompt_variants'),
+    books: await rowsOf(env, 'SELECT product_id,title,author,blurb,cover,body,pdf_b64 FROM books'),
+    site_images: await rowsOf(env, 'SELECT id,mime,data_b64 FROM site_images'),
+    card_templates: await rowsOf(env, 'SELECT level,kind,image_path,layout,active FROM card_templates') };
+  else if (what === 'data') data = { format: 'ibjstudio-data-backup', version: 1, created: new Date().toISOString(), note: 'Contains customer emails and chats. Keep it private.',
+    customers: await rowsOf(env, 'SELECT id,email,created_at,last_login FROM customers'),
+    orders: await rowsOf(env, 'SELECT * FROM orders'),
+    ibj_ids: await rowsOf(env, 'SELECT * FROM ibj_ids'),
+    member_profiles: await rowsOf(env, 'SELECT * FROM member_profiles'),
+    map_signatures: await rowsOf(env, 'SELECT * FROM map_signatures'),
+    conversations: await rowsOf(env, 'SELECT * FROM conversations'),
+    messages: await rowsOf(env, 'SELECT * FROM messages'),
+    referral_codes: await rowsOf(env, 'SELECT * FROM referral_codes'), referrals: await rowsOf(env, 'SELECT * FROM referrals'),
+    commissions: await rowsOf(env, 'SELECT * FROM commissions'), withdrawals: await rowsOf(env, 'SELECT * FROM withdrawals'),
+    creators: await rowsOf(env, 'SELECT * FROM creators'), creator_products: await rowsOf(env, 'SELECT * FROM creator_products'), creator_earnings: await rowsOf(env, 'SELECT * FROM creator_earnings') };
+  else return json({ error: 'Choose content or data.' }, 400);
+  return new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="ibjstudio-${what}-backup-${new Date().toISOString().slice(0, 10)}.json"`, 'cache-control': 'no-store' } });
+}
+async function adminRestore({ request, env }) {
+  const b = await readJSON(request, 14000000);
+  const d = b.backup;
+  if (!d || d.format !== 'ibjstudio-content-backup' || d.version !== 1) return json({ error: 'This is not an IBJSTUDIO content backup file.' }, 400);
+  const n = { prompts: 0, ai_versions: 0, books: 0, pictures: 0, cards: 0, skipped: 0 };
+  const isB64 = (x, max) => typeof x === 'string' && x.length <= max && /^[A-Za-z0-9+/=]*$/.test(x);
+  for (const p of Array.isArray(d.prompts) ? d.prompts : []) {
+    if (CATALOG[p.product_id] && typeof p.content === 'string' && p.content.length <= 20000) { await env.DB.prepare('INSERT INTO prompts(product_id,content,updated_at) VALUES(?,?,?) ON CONFLICT(product_id) DO UPDATE SET content=excluded.content,updated_at=excluded.updated_at').bind(p.product_id, p.content, Date.now()).run(); n.prompts++; } else n.skipped++;
+  }
+  for (const v of Array.isArray(d.prompt_variants) ? d.prompt_variants : []) {
+    if (CATALOG[v.product_id] && !isBook(v.product_id) && /^[a-z0-9-]{2,30}$/.test(String(v.platform)) && typeof v.content === 'string' && v.content.length > 0 && v.content.length <= 20000) { await env.DB.prepare('INSERT INTO prompt_variants(product_id,platform,label,content,instructions,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(product_id,platform) DO UPDATE SET label=excluded.label,content=excluded.content,instructions=excluded.instructions,updated_at=excluded.updated_at').bind(v.product_id, v.platform, clean(v.label, 60), v.content, clean(v.instructions, 1000), Date.now()).run(); n.ai_versions++; } else n.skipped++;
+  }
+  for (const k of Array.isArray(d.books) ? d.books : []) {
+    if (CATALOG[k.product_id] && isBook(k.product_id) && clean(k.title, 200) && typeof (k.body ?? '') === 'string' && String(k.body ?? '').length <= 900000 && (k.pdf_b64 == null || k.pdf_b64 === '' || isB64(k.pdf_b64, 1900000))) { await env.DB.prepare('INSERT INTO books(product_id,title,author,blurb,cover,body,pdf_b64,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(product_id) DO UPDATE SET title=excluded.title,author=excluded.author,blurb=excluded.blurb,cover=excluded.cover,body=excluded.body,pdf_b64=excluded.pdf_b64,updated_at=excluded.updated_at').bind(k.product_id, clean(k.title, 200), clean(k.author, 120), clean(k.blurb, 3000), clean(k.cover, 200), String(k.body ?? ''), k.pdf_b64 || null, Date.now()).run(); n.books++; } else n.skipped++;
+  }
+  const SIG = { 'image/jpeg': '/9j/', 'image/png': 'iVBOR', 'image/webp': 'UklGR' };
+  for (const im of Array.isArray(d.site_images) ? d.site_images : []) {
+    if (/^(book|card)-[a-z0-9-]{3,80}$/.test(String(im.id)) && SIG[im.mime] && isB64(im.data_b64, 1950000) && String(im.data_b64).startsWith(SIG[im.mime])) { await env.DB.prepare('INSERT INTO site_images(id,mime,data_b64,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET mime=excluded.mime,data_b64=excluded.data_b64,updated_at=excluded.updated_at').bind(im.id, im.mime, im.data_b64, Date.now()).run(); n.pictures++; } else n.skipped++;
+  }
+  for (const c of Array.isArray(d.card_templates) ? d.card_templates : []) {
+    let layout; try { layout = JSON.parse(c.layout); } catch { layout = null; }
+    const okBox = (o) => o && ['x', 'y', 'size'].every((k) => typeof o[k] === 'number' && isFinite(o[k]));
+    const pathOk = (/^\/?[A-Za-z0-9._\/-]{1,120}$/.test(String(c.image_path)) && !String(c.image_path).includes('..')) || /^\/api\/img\?id=card-[a-z0-9-]{3,80}$/.test(String(c.image_path));
+    if (/^[a-z]{3,20}$/.test(String(c.level)) && ['standard', 'founding'].includes(c.kind) && pathOk && layout && typeof layout.width === 'number' && typeof layout.height === 'number' && okBox(layout.name) && okBox(layout.id)) { await env.DB.prepare('INSERT INTO card_templates(level,kind,image_path,layout,active,updated_at) VALUES(?,?,?,?,1,?) ON CONFLICT(level,kind) DO UPDATE SET image_path=excluded.image_path,layout=excluded.layout,active=1,updated_at=excluded.updated_at').bind(c.level, c.kind, c.image_path, JSON.stringify(layout), Date.now()).run(); n.cards++; } else n.skipped++;
+  }
+  return json({ ok: true, restored: n });
 }
 const adminLogout = () => json({ ok: true }, 200, { 'set-cookie': `${COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0` });
 async function isAdmin(request, env) {
@@ -1241,6 +1377,12 @@ export async function onRequest(ctx) {
       if (path === '/api/admin/prompts' && (m === 'GET' || m === 'POST')) return await adminPrompts(ctx, url);
       if (path === '/api/admin/orders' && m === 'GET') return await adminOrders(ctx);
       if (path === '/api/admin/cards' && (m === 'GET' || m === 'POST')) return await adminCards(ctx);
+      if (path === '/api/admin/security' && m === 'GET') return await adminSecurity(ctx);
+      if (path === '/api/admin/2fa-start' && m === 'POST') return await admin2faStart(ctx);
+      if (path === '/api/admin/2fa-enable' && m === 'POST') return await admin2faEnable(ctx);
+      if (path === '/api/admin/2fa-disable' && m === 'POST') return await admin2faDisable(ctx);
+      if (path === '/api/admin/backup' && m === 'GET') return await adminBackup(ctx, url);
+      if (path === '/api/admin/restore' && m === 'POST') return await adminRestore(ctx);
       if (path === '/api/admin/image' && m === 'POST') return await adminImage(ctx);
       if (path === '/api/admin/map' && (m === 'GET' || m === 'POST')) return await adminMap(ctx);
       if (path === '/api/admin/members' && (m === 'GET' || m === 'POST')) return await adminMembers(ctx);
