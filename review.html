@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0a0a"><title>Leave a review · IBJSTUDIO</title><meta name="description" content="Leave an optional review of your IBJSTUDIO purchase."><meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" href="/favicon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+:root{color-scheme:dark;--bg:#0a0a0a;--panel:#151515;--ink:#f2f0eb;--mute:#a5a199;--gold:#d8bd8a;--line:#262626;--onGold:#17130b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(3rem + env(safe-area-inset-bottom,0px))}
+a{color:var(--gold)}h1,h2{font-family:Georgia,serif;font-weight:300;line-height:1.15;margin:0}
+.wrap{width:min(760px,100% - 2rem);margin-inline:auto}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:1rem 0;border-bottom:1px solid var(--line)}
+.brand{letter-spacing:.18em;text-decoration:none;color:var(--ink)}.brand b{color:var(--gold)}
+header.top nav a{margin-left:1rem;font-size:.85rem;text-decoration:none}
+.eyebrow{margin:2rem 0 .4rem;font-size:.72rem;letter-spacing:.3em;color:var(--gold)}
+h1{font-size:clamp(1.6rem,6vw,2.4rem);letter-spacing:.04em}
+.muted{color:var(--mute)}.small{font-size:.82rem}.err{color:#ff9a8a}.ok{color:#9fd8a8}
+.panel{background:var(--panel);border:1px solid var(--line);padding:1.3rem;margin:1.2rem 0}
+label,legend{display:block;margin:.9rem 0 .3rem;font-size:.8rem;color:var(--mute)}
+fieldset{border:0;padding:0;margin:0}
+input[type=text],textarea{width:100%;padding:.8rem;background:#0f0f0f;color:var(--ink);border:1px solid var(--line);font:inherit;border-radius:0}
+input:focus,textarea:focus{outline:1px solid var(--gold)}textarea{min-height:130px;resize:vertical}
+.stars{display:flex;gap:.4rem;flex-wrap:wrap}.stars label{margin:0;cursor:pointer}.stars input{position:absolute;opacity:0;pointer-events:none}
+.stars span{display:inline-block;font-size:1.9rem;line-height:1;color:#3b372e;padding:.1rem .15rem}.stars label.hl span{color:var(--gold)}.stars input:focus-visible + span{outline:2px solid var(--gold)}
+.btn{display:inline-block;padding:.8rem 1.4rem;background:var(--gold);color:var(--onGold);border:0;font-weight:500;font-size:.85rem;font-family:inherit;letter-spacing:.1em;text-decoration:none;cursor:pointer;margin-top:1rem}
+.btn.ghost{background:none;color:var(--gold);border:1px solid var(--gold);margin-left:.5rem}.btn[disabled]{opacity:.5}
+.badge{display:inline-block;padding:.15rem .7rem;border:1px solid var(--gold);color:var(--gold);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase}
+.sum{display:flex;align-items:baseline;gap:.8rem;flex-wrap:wrap}.sum b{font:300 2.6rem Georgia,serif;color:var(--gold)}.st{color:var(--gold);letter-spacing:.1em}
+.rv{border-top:1px solid var(--line);padding:1.1rem 0}.rv:first-child{border-top:0}.rv .who{font-size:.85rem;color:var(--mute)}.rv p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tag{margin-top:2.4rem;text-align:center;letter-spacing:.35em;font-size:.72rem;color:var(--gold)}
+</style></head><body>
+<header class="top wrap"><a class="brand" href="/"><b>IBJ</b>STUDIO</a><nav><a href="/reviews">Reviews</a><a href="/vault">My Vault</a></nav></header>
+<main class="wrap">
+<p class="eyebrow">YOUR VOICE</p><h1>Leave a Review</h1>
+<p class="muted">Reviews are optional. Only verified buyers can leave one, and IBJSTUDIO reads every review before it appears on the website.</p>
+<section class="panel" id="box" aria-live="polite"><p class="muted">Checking your account&hellip;</p></section>
+<p class="small"><a href="/reviews">Read what other IBJers said</a></p>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+function api(p,o){o=o||{};o.credentials='same-origin';if(o.body&&typeof o.body!=='string'){o.body=JSON.stringify(o.body);o.headers={'content-type':'application/json'}}return fetch(p,o).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}},function(){return{s:r.status,j:{}}})})}
+function h(t,a,k){var e=document.createElement(t);a=a||{};for(var n in a){if(n==='text')e.textContent=a[n];else if(n==='class')e.className=a[n];else e.setAttribute(n,a[n])}(k||[]).forEach(function(c){if(c)e.appendChild(typeof c==='string'?document.createTextNode(c):c)});return e}
+var box=$('box');
+function show(kids){box.textContent='';kids.forEach(function(k){if(k)box.appendChild(k)})}
+var STATUS={pending:'Waiting for approval',approved:'Published',rejected:'Not published',removed:'Removed'};
+function form(d){var rv=d.review,rating=rv?rv.rating:0;
+ var stars=h('div',{class:'stars',role:'radiogroup','aria-label':'Rating'});
+ for(var i=1;i<=5;i++)(function(i){var l=h('label',{title:i+(i===1?' star':' stars')}),r=h('input',{type:'radio',name:'rating',value:String(i),'aria-label':i+(i===1?' star':' stars')});if(i===rating)r.checked=true;l.appendChild(r);l.appendChild(h('span',{text:'\u2605','aria-hidden':'true'}));stars.appendChild(l)})(i);
+ function paint(){var v=+((box.querySelector('input[name=rating]:checked')||{}).value||0);box.querySelectorAll('.stars label').forEach(function(l,idx){l.classList.toggle('hl',idx<v)})}
+ var name=h('input',{type:'text',id:'rv_name',maxlength:'30',autocomplete:'off',placeholder:'First name, initials or nickname'}),body=h('textarea',{id:'rv_body',maxlength:'900',placeholder:'What did you buy, and how did it go?'});
+ name.value=rv?rv.name:(d.suggestedName||'');body.value=rv?rv.body:'';
+ var cnt=h('p',{class:'small muted',id:'rv_count'}),msg=h('p',{class:'small',id:'rv_msg',role:'status'});
+ function upd(){cnt.textContent=body.value.length+' / 900 (at least 20)'}body.oninput=upd;upd();
+ stars.addEventListener('change',paint);setTimeout(paint,0);
+ var go=h('button',{class:'btn',type:'button',id:'rv_go',text:rv?'UPDATE MY REVIEW':'SUBMIT REVIEW'});
+ var rm=rv?h('button',{class:'btn ghost',type:'button',id:'rv_rm',text:'WITHDRAW MY REVIEW'}):null;
+ go.onclick=function(){var chosen=box.querySelector('input[name=rating]:checked');if(!chosen){msg.className='small err';msg.textContent='Please choose a rating from 1 to 5 stars.';return}
+  go.disabled=true;msg.className='small muted';msg.textContent='Sending\u2026';
+  api('/api/review',{method:'POST',body:{rating:+chosen.value,name:name.value,body:body.value}}).then(function(r){go.disabled=false;if(r.s===200){load('Thank you. Your review will appear once IBJSTUDIO has approved it.')}else{msg.className='small err';msg.textContent=r.j.error||'Could not send your review. Please try again.'}})};
+ if(rm)rm.onclick=function(){if(!confirm('Withdraw your review? It will be removed.'))return;api('/api/review/remove',{method:'POST',body:{}}).then(function(){load('Your review was withdrawn.')})};
+ var kids=[];
+ if(rv)kids.push(h('p',{},[h('span',{class:'badge',id:'rv_status',text:STATUS[rv.status]||rv.status}),' ',h('span',{class:'small muted',text:rv.status==='approved'?'Your review is on the website. If you edit it, it will need approval again.':rv.status==='pending'?'IBJSTUDIO has not approved it yet.':'You can edit it and send it again.'})]));
+ kids=kids.concat([h('fieldset',{},[h('legend',{text:'Your rating'}),stars]),h('label',{for:'rv_name',text:'Name shown with your review'}),name,h('label',{for:'rv_body',text:'Your review'}),body,cnt,h('div',{},[go,rm]),msg]);show(kids);return msg}
+function load(note){api('/api/review/mine').then(function(r){
+ if(r.s===401){show([h('p',{class:'muted',text:'Please sign in to your vault so we can confirm that you are a buyer. Then come back to this page.'}),h('a',{class:'btn',href:'/vault',text:'SIGN IN TO MY VAULT'})]);return}
+ if(r.s!==200){show([h('p',{class:'err',text:'Something went wrong. Please refresh the page.'})]);return}
+ if(!r.j.eligible){show([h('p',{class:'muted',text:'Reviews are for verified buyers. You can leave one after your first confirmed purchase.'}),h('a',{class:'btn',href:'/p',text:'SEE THE PRODUCTS'})]);return}
+ var m=form(r.j);if(note){m.className='small ok';m.textContent=note}})}
+load();
+})();
+</script></body></html>

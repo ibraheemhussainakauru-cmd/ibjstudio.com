@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0a0a"><title>Customer reviews · IBJSTUDIO</title><meta name="description" content="Read reviews from verified IBJSTUDIO buyers."><meta name="robots" content="index,follow"><link rel="canonical" href="https://ibjstudio.com/reviews">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" href="/favicon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+:root{color-scheme:dark;--bg:#0a0a0a;--panel:#151515;--ink:#f2f0eb;--mute:#a5a199;--gold:#d8bd8a;--line:#262626;--onGold:#17130b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(3rem + env(safe-area-inset-bottom,0px))}
+a{color:var(--gold)}h1,h2{font-family:Georgia,serif;font-weight:300;line-height:1.15;margin:0}
+.wrap{width:min(760px,100% - 2rem);margin-inline:auto}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:1rem 0;border-bottom:1px solid var(--line)}
+.brand{letter-spacing:.18em;text-decoration:none;color:var(--ink)}.brand b{color:var(--gold)}
+header.top nav a{margin-left:1rem;font-size:.85rem;text-decoration:none}
+.eyebrow{margin:2rem 0 .4rem;font-size:.72rem;letter-spacing:.3em;color:var(--gold)}
+h1{font-size:clamp(1.6rem,6vw,2.4rem);letter-spacing:.04em}
+.muted{color:var(--mute)}.small{font-size:.82rem}.err{color:#ff9a8a}.ok{color:#9fd8a8}
+.panel{background:var(--panel);border:1px solid var(--line);padding:1.3rem;margin:1.2rem 0}
+label,legend{display:block;margin:.9rem 0 .3rem;font-size:.8rem;color:var(--mute)}
+fieldset{border:0;padding:0;margin:0}
+input[type=text],textarea{width:100%;padding:.8rem;background:#0f0f0f;color:var(--ink);border:1px solid var(--line);font:inherit;border-radius:0}
+input:focus,textarea:focus{outline:1px solid var(--gold)}textarea{min-height:130px;resize:vertical}
+.stars{display:flex;gap:.4rem;flex-wrap:wrap}.stars label{margin:0;cursor:pointer}.stars input{position:absolute;opacity:0;pointer-events:none}
+.stars span{display:inline-block;font-size:1.9rem;line-height:1;color:#3b372e;padding:.1rem .15rem}.stars label.hl span{color:var(--gold)}.stars input:focus-visible + span{outline:2px solid var(--gold)}
+.btn{display:inline-block;padding:.8rem 1.4rem;background:var(--gold);color:var(--onGold);border:0;font-weight:500;font-size:.85rem;font-family:inherit;letter-spacing:.1em;text-decoration:none;cursor:pointer;margin-top:1rem}
+.btn.ghost{background:none;color:var(--gold);border:1px solid var(--gold);margin-left:.5rem}.btn[disabled]{opacity:.5}
+.badge{display:inline-block;padding:.15rem .7rem;border:1px solid var(--gold);color:var(--gold);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase}
+.sum{display:flex;align-items:baseline;gap:.8rem;flex-wrap:wrap}.sum b{font:300 2.6rem Georgia,serif;color:var(--gold)}.st{color:var(--gold);letter-spacing:.1em}
+.rv{border-top:1px solid var(--line);padding:1.1rem 0}.rv:first-child{border-top:0}.rv .who{font-size:.85rem;color:var(--mute)}.rv p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tag{margin-top:2.4rem;text-align:center;letter-spacing:.35em;font-size:.72rem;color:var(--gold)}
+</style></head><body>
+<header class="top wrap"><a class="brand" href="/"><b>IBJ</b>STUDIO</a><nav><a href="/reviews">Reviews</a><a href="/vault">My Vault</a></nav></header>
+<main class="wrap">
+<p class="eyebrow">VERIFIED BUYERS</p><h1>Customer Reviews</h1>
+<p class="muted">Every review here comes from a verified buyer and was read by IBJSTUDIO before it was published.</p>
+<section class="panel" id="sumbox" hidden><div class="sum"><b id="avg">0.0</b><span class="st" id="stars" aria-hidden="true"></span><span class="muted" id="cnt"></span></div></section>
+<section id="list" aria-live="polite"><p class="muted">Loading reviews&hellip;</p></section>
+<p><a class="btn" href="/review">Leave a Review</a><a class="btn ghost" href="/">Back to home</a></p>
+<p class="tag">ONCE AN IBJER, ALWAYS AN IBJER.</p>
+</main>
+<script>
+(function(){
+function h(t,a,k){var e=document.createElement(t);a=a||{};for(var n in a){if(n==='text')e.textContent=a[n];else if(n==='class')e.className=a[n];else e.setAttribute(n,a[n])}(k||[]).forEach(function(c){if(c)e.appendChild(typeof c==='string'?document.createTextNode(c):c)});return e}
+var M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function stars(n){var s='';for(var i=1;i<=5;i++)s+=i<=n?'\u2605':'\u2606';return s}
+fetch('/api/reviews').then(function(r){return r.json()}).then(function(j){
+ var list=document.getElementById('list');list.textContent='';
+ if(!j.count){list.appendChild(h('p',{class:'muted',text:'No reviews yet. Bought something? You can be the first.'}));return}
+ document.getElementById('sumbox').hidden=false;document.getElementById('avg').textContent=j.average.toFixed(1);document.getElementById('stars').textContent=stars(Math.round(j.average));document.getElementById('cnt').textContent='from '+j.count+(j.count===1?' review':' reviews');
+ j.reviews.forEach(function(r){var d=new Date(r.at);list.appendChild(h('article',{class:'rv'},[h('div',{class:'st','aria-label':r.rating+' out of 5 stars',text:stars(r.rating)}),h('p',{text:r.body}),h('div',{class:'who',text:r.name+' \u00b7 Verified buyer \u00b7 '+M[d.getUTCMonth()]+' '+d.getUTCFullYear()})]))})
+}).catch(function(){var l=document.getElementById('list');l.textContent='';l.appendChild(h('p',{class:'err',text:'The reviews could not load. Please refresh the page.'}))});
+})();
+</script></body></html>
