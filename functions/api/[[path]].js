@@ -1329,6 +1329,86 @@ async function serveImage({ env }, url) {
   return new Response(bytes, { headers: { 'content-type': r.mime, 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff' } });
 }
 
+// ---------- Stage A: on-site reviews (verified buyers only, approved by the admin) and editable site text ----------
+const REVIEW_STATUS = ['pending', 'approved', 'rejected', 'removed'];
+async function isVerifiedBuyer(env, email) {
+  return !!(await env.DB.prepare("SELECT 1 AS x FROM orders WHERE email=? AND status='paid' LIMIT 1").bind(email).first());
+}
+async function reviewsPublic({ env }) {
+  let rows = [], stats = { count: 0, average: 0 };
+  try {
+    rows = (await env.DB.prepare("SELECT name,rating,body,created_at FROM reviews WHERE status='approved' ORDER BY COALESCE(decided_at,created_at) DESC LIMIT 200").all()).results;
+    const a = await env.DB.prepare("SELECT COUNT(*) AS n, AVG(rating) AS a FROM reviews WHERE status='approved'").first();
+    stats = { count: a.n, average: a.n ? Math.round(a.a * 10) / 10 : 0 };
+  } catch { /* reviews table not created yet */ }
+  return json({ ...stats, reviews: rows.map((r) => ({ name: r.name, rating: r.rating, body: r.body, at: r.created_at })) });
+}
+async function reviewMine({ request, env }) {
+  const c = await vaultCustomer(request, env);
+  if (!c) return json({ error: 'Please sign in.' }, 401);
+  const eligible = await isVerifiedBuyer(env, c.email);
+  const rv = await env.DB.prepare('SELECT name,rating,body,status FROM reviews WHERE customer_id=?').bind(c.id).first();
+  const prof = await env.DB.prepare('SELECT display_name FROM member_profiles WHERE customer_id=?').bind(c.id).first();
+  return json({ eligible, review: rv || null, suggestedName: prof?.display_name || '' });
+}
+async function reviewSave({ request, env, waitUntil }) {
+  const c = await vaultCustomer(request, env);
+  if (!c) return json({ error: 'Please sign in.' }, 401);
+  if (!(await isVerifiedBuyer(env, c.email))) return json({ error: 'Reviews are for verified buyers. They unlock after your first confirmed purchase.' }, 403);
+  if (!(await limit(env, 'rv:' + c.id, 6, 86400))) return json({ error: 'You have changed your review many times today. Please try again tomorrow.' }, 429);
+  const b = await readJSON(request, 4000);
+  const name = clean(b.name, 30), body = clean(b.body, 900), rating = Number(b.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return json({ error: 'Please choose a rating from 1 to 5 stars.' }, 400);
+  if (!/^[\p{L}\p{N} ._'-]{2,30}$/u.test(name) || MAP_BLOCK.test(name) || MAP_RESERVED.test(name.trim())) return json({ error: 'Choose a first name, initials or nickname of 2 to 30 letters. Please keep it friendly.' }, 400);
+  if (body.length < 20) return json({ error: 'Please write at least a sentence (20 characters) about your experience.' }, 400);
+  if (MAP_BLOCK.test(body)) return json({ error: 'Please keep your review friendly and leave out links and email addresses.' }, 400);
+  const now = Date.now();
+  await env.DB.prepare("INSERT INTO reviews(customer_id,name,rating,body,status,created_at,updated_at) VALUES(?,?,?,?, 'pending',?,?) ON CONFLICT(customer_id) DO UPDATE SET name=excluded.name,rating=excluded.rating,body=excluded.body,status='pending',updated_at=excluded.updated_at,decided_at=NULL").bind(c.id, name, rating, body, now, now).run();
+  const p = notifyAdmin(env, 'New IBJSTUDIO review waiting for approval', 'A verified buyer left a ' + rating + '-star review.\n\n"' + body.slice(0, 300) + '"\n\nOpen your admin page, then the Reviews tab, to approve or reject it.');
+  if (waitUntil) waitUntil(p); else await p;
+  return json({ ok: true, status: 'pending' });
+}
+async function reviewRemoveOwn({ request, env }) {
+  const c = await vaultCustomer(request, env);
+  if (!c) return json({ error: 'Please sign in.' }, 401);
+  await env.DB.prepare('DELETE FROM reviews WHERE customer_id=?').bind(c.id).run();
+  return json({ ok: true });
+}
+async function adminReviews({ request, env }) {
+  if (request.method === 'POST') {
+    const b = await readJSON(request, 600);
+    const id = Number(b.id);
+    const map = { approve: 'approved', reject: 'rejected', remove: 'removed', pending: 'pending' };
+    if (!Number.isInteger(id) || !map[b.action]) return json({ error: 'Unknown action' }, 400);
+    const u = await env.DB.prepare('UPDATE reviews SET status=?,decided_at=? WHERE id=?').bind(map[b.action], Date.now(), id).run();
+    if (u.meta.changes === 0) return json({ error: 'Review not found' }, 404);
+    return json({ ok: true });
+  }
+  const rows = (await env.DB.prepare('SELECT r.id,r.name,r.rating,r.body,r.status,r.created_at,r.updated_at,r.decided_at,c.email FROM reviews r JOIN customers c ON c.id=r.customer_id ORDER BY (r.status=\'pending\') DESC, r.updated_at DESC LIMIT 500').all()).results;
+  const counts = { pending: 0, approved: 0, rejected: 0, removed: 0 };
+  rows.forEach((r) => { counts[r.status] = (counts[r.status] || 0) + 1; });
+  return json({ reviews: rows, counts });
+}
+const CONTENT_KEYS = { free_prompt: 700 };
+async function contentPublic({ env }) {
+  const out = {};
+  try { for (const r of (await env.DB.prepare('SELECT key,value FROM site_content').all()).results) if (CONTENT_KEYS[r.key]) out[r.key] = r.value; } catch { /* table not created yet */ }
+  return json(out);
+}
+async function adminContent({ request, env }) {
+  if (request.method === 'POST') {
+    const b = await readJSON(request, 3000);
+    const key = String(b.key || ''), val = clean(b.value, 700);
+    if (!CONTENT_KEYS[key]) return json({ error: 'Unknown content item' }, 400);
+    if (!val) await env.DB.prepare('DELETE FROM site_content WHERE key=?').bind(key).run();
+    else await env.DB.prepare('INSERT INTO site_content(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at').bind(key, val, Date.now()).run();
+    return json({ ok: true });
+  }
+  const out = {};
+  for (const r of (await env.DB.prepare('SELECT key,value FROM site_content').all()).results) if (CONTENT_KEYS[r.key]) out[r.key] = r.value;
+  return json({ content: out, keys: Object.keys(CONTENT_KEYS) });
+}
+
 // ---------- Router ----------
 export async function onRequest(ctx) {
   const { request, env } = ctx;
@@ -1350,6 +1430,11 @@ export async function onRequest(ctx) {
     if (path === '/api/chat/start' && m === 'POST') return await chatStart(ctx);
     if (path === '/api/chat/send' && m === 'POST') return await chatSend(ctx);
     if (path === '/api/chat/messages' && m === 'GET') return await chatMessages(ctx, url);
+    if (path === '/api/reviews' && m === 'GET') return await reviewsPublic(ctx);
+    if (path === '/api/review/mine' && m === 'GET') return await reviewMine(ctx);
+    if (path === '/api/review' && m === 'POST') return await reviewSave(ctx);
+    if (path === '/api/review/remove' && m === 'POST') return await reviewRemoveOwn(ctx);
+    if (path === '/api/content' && m === 'GET') return await contentPublic(ctx);
     if (path === '/api/img' && m === 'GET') return await serveImage(ctx, url);
     if (path === '/api/map' && m === 'GET') return await mapPublic(ctx);
     if (path === '/api/stats' && m === 'GET') return await mapStats(ctx);
@@ -1377,6 +1462,8 @@ export async function onRequest(ctx) {
       if (path === '/api/admin/prompts' && (m === 'GET' || m === 'POST')) return await adminPrompts(ctx, url);
       if (path === '/api/admin/orders' && m === 'GET') return await adminOrders(ctx);
       if (path === '/api/admin/cards' && (m === 'GET' || m === 'POST')) return await adminCards(ctx);
+      if (path === '/api/admin/reviews' && (m === 'GET' || m === 'POST')) return await adminReviews(ctx);
+      if (path === '/api/admin/content' && (m === 'GET' || m === 'POST')) return await adminContent(ctx);
       if (path === '/api/admin/security' && m === 'GET') return await adminSecurity(ctx);
       if (path === '/api/admin/2fa-start' && m === 'POST') return await admin2faStart(ctx);
       if (path === '/api/admin/2fa-enable' && m === 'POST') return await admin2faEnable(ctx);
