@@ -56,3 +56,13 @@
 /robots.txt
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=3600
+/review
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+/review.html
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+/reviews
+  Cache-Control: no-cache
+/reviews.html
+  Cache-Control: no-cache
