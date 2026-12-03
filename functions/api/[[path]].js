@@ -493,6 +493,9 @@ const CATALOG = {
   "p": 4.99
  }
 };
+const HUBS = [{"id": "n-pic-african-tales-fulani", "title": "Fulani", "k": "pic", "group": "African tales"}, {"id": "n-pic-african-tales-hausa", "title": "Hausa", "k": "pic", "group": "African tales"}, {"id": "n-pic-african-tales-igbo", "title": "Igbo", "k": "pic", "group": "African tales"}, {"id": "n-pic-african-tales-yoruba", "title": "Yoruba", "k": "pic", "group": "African tales"}, {"id": "n-pic-anime", "title": "Anime", "k": "pic", "group": ""}, {"id": "n-pic-anime-africa", "title": "Africa anime", "k": "pic", "group": "Anime"}, {"id": "n-pic-bundles", "title": "Bundles", "k": "pic", "group": ""}, {"id": "n-pic-business", "title": "Business", "k": "pic", "group": ""}, {"id": "n-pic-business-education-and-training", "title": "Education and training prompts", "k": "pic", "group": "Business"}, {"id": "n-pic-business-events-and-weddings", "title": "Events and weddings prompts", "k": "pic", "group": "Business"}, {"id": "n-pic-business-fashion", "title": "Fashion prompts", "k": "pic", "group": "Business"}, {"id": "n-pic-business-fitness-and-wellness", "title": "Fitness and wellness prompts", "k": "pic", "group": "Business"}, {"id": "n-pic-business-real-estate", "title": "Real estate prompts", "k": "pic", "group": "Business"}, {"id": "n-pic-business-restaurant-and-food", "title": "Restaurant and food prompts", "k": "pic", "group": "Business"}, {"id": "n-pic-business-salon-and-beauty", "title": "Salon and beauty prompts", "k": "pic", "group": "Business"}, {"id": "n-pic-business-skincare-and-cosmetics", "title": "Skincare and cosmetics prompts", "k": "pic", "group": "Business"}, {"id": "n-pic-cartoon", "title": "Cartoon", "k": "pic", "group": ""}, {"id": "n-pic-cinematic", "title": "Cinematic", "k": "pic", "group": ""}, {"id": "n-pic-couples-family-and-group", "title": "Couples, family and group", "k": "pic", "group": ""}, {"id": "n-pic-drama", "title": "Drama", "k": "pic", "group": ""}, {"id": "n-pic-gardens-and-golden-years", "title": "Gardens and golden years", "k": "pic", "group": ""}, {"id": "n-pic-kids-and-faith-christian-children", "title": "Christian children", "k": "pic", "group": "Kids and Faith"}, {"id": "n-pic-kids-and-faith-muslim-children", "title": "Muslim children", "k": "pic", "group": "Kids and Faith"}, {"id": "n-pic-portrait-and-fashion", "title": "Portrait and fashion", "k": "pic", "group": ""}, {"id": "n-pic-romance", "title": "Romance", "k": "pic", "group": ""}, {"id": "n-vid-african-tales-fulani", "title": "Fulani", "k": "vid", "group": "African tales"}, {"id": "n-vid-african-tales-hausa", "title": "Hausa", "k": "vid", "group": "African tales"}, {"id": "n-vid-african-tales-igbo", "title": "Igbo", "k": "vid", "group": "African tales"}, {"id": "n-vid-african-tales-yoruba", "title": "Yoruba", "k": "vid", "group": "African tales"}, {"id": "n-vid-anime", "title": "Anime", "k": "vid", "group": ""}, {"id": "n-vid-anime-africa", "title": "Africa anime", "k": "vid", "group": "Anime"}, {"id": "n-vid-business", "title": "Business", "k": "vid", "group": ""}, {"id": "n-vid-business-education-and-training", "title": "Education and training prompts", "k": "vid", "group": "Business"}, {"id": "n-vid-business-events-and-weddings", "title": "Events and weddings prompts", "k": "vid", "group": "Business"}, {"id": "n-vid-business-fashion", "title": "Fashion prompts", "k": "vid", "group": "Business"}, {"id": "n-vid-business-fitness-and-wellness", "title": "Fitness and wellness prompts", "k": "vid", "group": "Business"}, {"id": "n-vid-business-real-estate", "title": "Real estate prompts", "k": "vid", "group": "Business"}, {"id": "n-vid-business-restaurant-and-food", "title": "Restaurant and food prompts", "k": "vid", "group": "Business"}, {"id": "n-vid-business-salon-and-beauty", "title": "Salon and beauty prompts", "k": "vid", "group": "Business"}, {"id": "n-vid-business-skincare-and-cosmetics", "title": "Skincare and cosmetics prompts", "k": "vid", "group": "Business"}, {"id": "n-vid-cartoon", "title": "Cartoon", "k": "vid", "group": ""}, {"id": "n-vid-cinematic", "title": "Cinematic", "k": "vid", "group": ""}, {"id": "n-vid-couples-family-and-group", "title": "Couples, family and group", "k": "vid", "group": ""}, {"id": "n-vid-drama", "title": "Drama", "k": "vid", "group": ""}, {"id": "n-vid-gardens-and-golden-years", "title": "Gardens and golden years", "k": "vid", "group": ""}, {"id": "n-vid-kids-and-faith-christian-children", "title": "Christian children", "k": "vid", "group": "Kids and Faith"}, {"id": "n-vid-kids-and-faith-muslim-children", "title": "Muslim children", "k": "vid", "group": "Kids and Faith"}, {"id": "n-vid-portrait-and-fashion", "title": "Portrait and fashion", "k": "vid", "group": ""}, {"id": "n-vid-romance", "title": "Romance", "k": "vid", "group": ""}];
+const SEED = [{"id": "anime-prompts-pic-299", "slug": "anime-prompts-picture", "t": "Anime prompts (picture)", "p": 2.99, "d": "Characters, scenes, vivid colour.", "k": "pic", "n": "Anime", "h": "n-pic-anime", "img": "img-09.jpg", "poster": "", "v": "", "alt": "Anime prompt sample: silver-haired heroine with a teal scarf at sunset"}, {"id": "moonlit-swordsman-pic-299", "slug": "moonlit-swordsman-picture", "t": "Moonlit swordsman (picture)", "p": 2.99, "d": "An anime swordsman with silver hair watches over a moonlit mountain town.", "k": "pic", "n": "Anime", "h": "n-pic-anime", "img": "anime-moonlit-swordsman.jpg", "poster": "", "v": "", "alt": "Moonlit swordsman"}, {"id": "wolf-companion-at-lantern-sunset-pic-299", "slug": "wolf-companion-at-lantern-sunset-picture", "t": "Wolf companion at lantern sunset (picture)", "p": 2.99, "d": "An anime heroine and a white wolf overlook a lantern-lit castle town at sunset.", "k": "pic", "n": "Anime", "h": "n-pic-anime", "img": "anime-wolf-lanterns.jpg", "poster": "", "v": "", "alt": "Wolf companion at lantern sunset"}, {"id": "silver-haired-scout-neon-city-pic-299", "slug": "silver-haired-scout-neon-city-picture", "t": "Silver-haired scout, neon city (picture)", "p": 2.99, "d": "A silver-haired anime character in a teal scarf above a sunset skyline with cherry blossoms.", "k": "pic", "n": "Anime", "h": "n-pic-anime", "img": "anime-silver-scout-city.jpg", "poster": "", "v": "", "alt": "Silver-haired scout, neon city"}, {"id": "anime-pack-of-5-pic-999", "slug": "anime-pack-of-5-picture", "t": "Anime pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Anime", "h": "n-pic-anime", "img": "", "poster": "", "v": "", "alt": "Anime pack of 5 (picture)"}, {"id": "rainy-day-fox-pic-299", "slug": "rainy-day-fox-picture", "t": "Rainy-day fox (picture)", "p": 2.99, "d": "Playful 3D cartoon characters in bright, detailed worlds.", "k": "pic", "n": "Cartoon", "h": "n-pic-cartoon", "img": "img-10.jpg", "poster": "", "v": "", "alt": "Rainy-day fox"}, {"id": "elephant-and-lion-cub-pic-299", "slug": "elephant-and-lion-cub-picture", "t": "Elephant and lion cub (picture)", "p": 2.99, "d": "A baby elephant and a lion cub splash through puddles at sunset.", "k": "pic", "n": "Cartoon", "h": "n-pic-cartoon", "img": "cartoon-elephant-lion.jpg", "poster": "", "v": "", "alt": "Elephant and lion cub"}, {"id": "cartoon-pack-of-5-pic-999", "slug": "cartoon-pack-of-5-picture", "t": "Cartoon pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Cartoon", "h": "n-pic-cartoon", "img": "", "poster": "", "v": "", "alt": "Cartoon pack of 5 (picture)"}, {"id": "storyteller-under-the-baobab-pic-299", "slug": "storyteller-under-the-baobab-picture", "t": "Storyteller under the baobab (picture)", "p": 2.99, "d": "A Hausa elder tells a tale to village children at golden hour.", "k": "pic", "n": "Hausa", "h": "n-pic-african-tales-hausa", "img": "img-11.jpg", "poster": "", "v": "", "alt": "Storyteller under the baobab"}, {"id": "hausa-pack-of-5-pic-999", "slug": "hausa-pack-of-5-picture", "t": "Hausa pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Hausa", "h": "n-pic-african-tales-hausa", "img": "", "poster": "", "v": "", "alt": "Hausa pack of 5 (picture)"}, {"id": "yoruba-picture-prompt-pic-299", "slug": "yoruba-picture-prompt-picture", "t": "Yoruba picture prompt (picture)", "p": 2.99, "d": "One ready-to-use picture prompt.", "k": "pic", "n": "Yoruba", "h": "n-pic-african-tales-yoruba", "img": "", "poster": "", "v": "", "alt": "Yoruba picture prompt (picture)"}, {"id": "yoruba-pack-of-5-pic-999", "slug": "yoruba-pack-of-5-picture", "t": "Yoruba pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Yoruba", "h": "n-pic-african-tales-yoruba", "img": "", "poster": "", "v": "", "alt": "Yoruba pack of 5 (picture)"}, {"id": "igbo-storyteller-at-sunset-pic-299", "slug": "igbo-storyteller-at-sunset-picture", "t": "Igbo storyteller at sunset (picture)", "p": 2.99, "d": "An Igbo elder in a lion-print shirt tells a tale to village children at golden hour.", "k": "pic", "n": "Igbo", "h": "n-pic-african-tales-igbo", "img": "igbo-storyteller.jpg", "poster": "", "v": "", "alt": "Igbo storyteller at sunset"}, {"id": "igbo-pack-of-5-pic-999", "slug": "igbo-pack-of-5-picture", "t": "Igbo pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Igbo", "h": "n-pic-african-tales-igbo", "img": "", "poster": "", "v": "", "alt": "Igbo pack of 5 (picture)"}, {"id": "fulani-storyteller-with-cattle-pic-299", "slug": "fulani-storyteller-with-cattle-picture", "t": "Fulani storyteller with cattle (picture)", "p": 2.99, "d": "A Fulani elder in a white turban tells a story to children beside his cattle at sunset.", "k": "pic", "n": "Fulani", "h": "n-pic-african-tales-fulani", "img": "fulani-storyteller.jpg", "poster": "", "v": "", "alt": "Fulani storyteller with cattle"}, {"id": "fulani-pack-of-5-pic-999", "slug": "fulani-pack-of-5-picture", "t": "Fulani pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Fulani", "h": "n-pic-african-tales-fulani", "img": "", "poster": "", "v": "", "alt": "Fulani pack of 5 (picture)"}, {"id": "learning-the-qur-an-together-pic-299", "slug": "learning-the-qur-an-together-picture", "t": "Learning the Qur’an together (picture)", "p": 2.99, "d": "A mother teaches her children to read the Qur’an in warm window light.", "k": "pic", "n": "Muslim children", "h": "n-pic-kids-and-faith-muslim-children", "img": "kids-quran-family.jpg", "poster": "", "v": "", "alt": "Learning the Qur’an together"}, {"id": "children-learning-to-pray-pic-299", "slug": "children-learning-to-pray-picture", "t": "Children learning to pray (picture)", "p": 2.99, "d": "Cartoon children learning wudu and salah, step by step.", "k": "pic", "n": "Muslim children", "h": "n-pic-kids-and-faith-muslim-children", "img": "", "poster": "", "v": "", "alt": "Children learning to pray (picture)"}, {"id": "kindness-and-good-manners-pic-299", "slug": "kindness-and-good-manners-picture", "t": "Kindness and good manners (picture)", "p": 2.99, "d": "Gentle stories on sharing, honesty and respect.", "k": "pic", "n": "Muslim children", "h": "n-pic-kids-and-faith-muslim-children", "img": "", "poster": "", "v": "", "alt": "Kindness and good manners (picture)"}, {"id": "muslim-children-pack-of-5-pic-999", "slug": "muslim-children-pack-of-5-picture", "t": "Muslim children pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Muslim children", "h": "n-pic-kids-and-faith-muslim-children", "img": "", "poster": "", "v": "", "alt": "Muslim children pack of 5 (picture)"}, {"id": "bible-stories-for-kids-pic-299", "slug": "bible-stories-for-kids-picture", "t": "Bible stories for kids (picture)", "p": 2.99, "d": "A family explores Noah’s Ark and David and Goliath together.", "k": "pic", "n": "Christian children", "h": "n-pic-kids-and-faith-christian-children", "img": "kids-bible-family.jpg", "poster": "", "v": "", "alt": "Bible stories for kids"}, {"id": "prayer-and-grace-for-kids-pic-299", "slug": "prayer-and-grace-for-kids-picture", "t": "Prayer and grace for kids (picture)", "p": 2.99, "d": "Mealtime and bedtime prayer scenes.", "k": "pic", "n": "Christian children", "h": "n-pic-kids-and-faith-christian-children", "img": "", "poster": "", "v": "", "alt": "Prayer and grace for kids (picture)"}, {"id": "christian-children-pack-of-5-pic-999", "slug": "christian-children-pack-of-5-picture", "t": "Christian children pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Christian children", "h": "n-pic-kids-and-faith-christian-children", "img": "", "poster": "", "v": "", "alt": "Christian children pack of 5 (picture)"}, {"id": "rooftop-kiss-at-night-pic-299", "slug": "rooftop-kiss-at-night-picture", "t": "Rooftop kiss at night (picture)", "p": 2.99, "d": "A couple share a romantic moment above a glittering city at night.", "k": "pic", "n": "Romance", "h": "n-pic-romance", "img": "romance-rooftop-kiss.jpg", "poster": "", "v": "", "alt": "Rooftop kiss at night"}, {"id": "romance-pack-of-5-pic-999", "slug": "romance-pack-of-5-picture", "t": "Romance pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Romance", "h": "n-pic-romance", "img": "", "poster": "", "v": "", "alt": "Romance pack of 5 (picture)"}, {"id": "traditional-wedding-couple-pic-299", "slug": "traditional-wedding-couple-picture", "t": "Traditional wedding couple (picture)", "p": 2.99, "d": "Elegant cream and gold Hausa wedding attire.", "k": "pic", "n": "Couples, family and group", "h": "n-pic-couples-family-and-group", "img": "img-13.jpg", "poster": "", "v": "", "alt": "Traditional wedding couple"}, {"id": "three-generation-family-portrait-pic-299", "slug": "three-generation-family-portrait-picture", "t": "Three-generation family portrait (picture)", "p": 2.99, "d": "Grandparents, parents and children in a warm studio portrait.", "k": "pic", "n": "Couples, family and group", "h": "n-pic-couples-family-and-group", "img": "family-three-generations.jpg", "poster": "", "v": "", "alt": "Three-generation family portrait"}, {"id": "wedding-couple-lace-and-roses-pic-299", "slug": "wedding-couple-lace-and-roses-picture", "t": "Wedding couple, lace and roses (picture)", "p": 2.99, "d": "A romantic wedding portrait in soft candlelight.", "k": "pic", "n": "Couples, family and group", "h": "n-pic-couples-family-and-group", "img": "img-12.jpg", "poster": "", "v": "", "alt": "Wedding couple, lace and roses"}, {"id": "couples-family-and-group-pack-of-5-pic-999", "slug": "couples-family-and-group-pack-of-5-picture", "t": "Couples, family and group pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Couples, family and group", "h": "n-pic-couples-family-and-group", "img": "", "poster": "", "v": "", "alt": "Couples, family and group pack of 5 (picture)"}, {"id": "ace-of-hearts-breakthrough-pic-299", "slug": "ace-of-hearts-breakthrough-picture", "t": "Ace of hearts breakthrough (picture)", "p": 2.99, "d": "A woman breaks out of a giant playing card amid glowing hearts and casino chips.", "k": "pic", "n": "Cinematic", "h": "n-pic-cinematic", "img": "ace-of-hearts.jpg", "poster": "", "v": "", "alt": "Ace of hearts breakthrough"}, {"id": "cinematic-pack-of-5-pic-999", "slug": "cinematic-pack-of-5-picture", "t": "Cinematic pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Cinematic", "h": "n-pic-cinematic", "img": "", "poster": "", "v": "", "alt": "Cinematic pack of 5 (picture)"}, {"id": "fedora-and-sunglasses-portrait-pic-299", "slug": "fedora-and-sunglasses-portrait-picture", "t": "Fedora and sunglasses portrait (picture)", "p": 2.99, "d": "A sharp studio portrait with a fedora, tinted glasses and a striped tie.", "k": "pic", "n": "Portrait and fashion", "h": "n-pic-portrait-and-fashion", "img": "portrait-fedora.jpg", "poster": "", "v": "", "alt": "Fedora and sunglasses portrait"}, {"id": "portrait-and-fashion-pic-299", "slug": "portrait-and-fashion-picture", "t": "Portrait and fashion (picture)", "p": 2.99, "d": "Window-light profile, Ivory coat and more.", "k": "pic", "n": "Portrait and fashion", "h": "n-pic-portrait-and-fashion", "img": "img-14.jpg", "poster": "", "v": "", "alt": "Fashion prompt sample"}, {"id": "fire-and-water-portrait-pic-299", "slug": "fire-and-water-portrait-picture", "t": "Fire and water portrait (picture)", "p": 2.99, "d": "A dramatic portrait split between flowing water and glowing embers.", "k": "pic", "n": "Portrait and fashion", "h": "n-pic-portrait-and-fashion", "img": "portrait-fire-water.jpg", "poster": "", "v": "", "alt": "Fire and water portrait"}, {"id": "autumn-rain-red-sweater-pic-299", "slug": "autumn-rain-red-sweater-picture", "t": "Autumn rain, red sweater (picture)", "p": 2.99, "d": "A woman in a red knit sweater holds a clear umbrella among autumn leaves.", "k": "pic", "n": "Portrait and fashion", "h": "n-pic-portrait-and-fashion", "img": "autumn-rain-red-sweater.jpg", "poster": "", "v": "", "alt": "Autumn rain, red sweater"}, {"id": "smoke-and-aviators-portrait-pic-299", "slug": "smoke-and-aviators-portrait-picture", "t": "Smoke and aviators portrait (picture)", "p": 2.99, "d": "A confident studio portrait in a black blazer and aviator sunglasses, framed by smoke.", "k": "pic", "n": "Portrait and fashion", "h": "n-pic-portrait-and-fashion", "img": "smoke-aviators.jpg", "poster": "", "v": "", "alt": "Smoke and aviators portrait"}, {"id": "cozy-teddy-bear-portrait-pic-299", "slug": "cozy-teddy-bear-portrait-picture", "t": "Cozy teddy bear portrait (picture)", "p": 2.99, "d": "A woman in a green knit sweater and soft scarf rests beside a giant teddy bear.", "k": "pic", "n": "Portrait and fashion", "h": "n-pic-portrait-and-fashion", "img": "teddy-bear-portrait.jpg", "poster": "", "v": "", "alt": "Cozy teddy bear portrait"}, {"id": "portrait-and-fashion-pack-of-5-pic-999", "slug": "portrait-and-fashion-pack-of-5-picture", "t": "Portrait and fashion pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Portrait and fashion", "h": "n-pic-portrait-and-fashion", "img": "", "poster": "", "v": "", "alt": "Portrait and fashion pack of 5 (picture)"}, {"id": "business-and-advert-pic-399", "slug": "business-and-advert-picture", "t": "Business and advert (picture)", "p": 3.99, "d": "Dusk cafe interior and more brand visuals.", "k": "pic", "n": "Business", "h": "n-pic-business", "img": "img-15.jpg", "poster": "", "v": "", "alt": "Business prompt sample"}, {"id": "business-pack-of-5-pic-999", "slug": "business-pack-of-5-picture", "t": "Business pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Business", "h": "n-pic-business", "img": "", "poster": "", "v": "", "alt": "Business pack of 5 (picture)"}, {"id": "modest-abaya-marble-hall-pic-299", "slug": "modest-abaya-marble-hall-picture", "t": "Modest abaya, marble hall (picture)", "p": 2.99, "d": "Flowing cream abaya in a grand marble hall.", "k": "pic", "n": "Fashion prompts", "h": "n-pic-business-fashion", "img": "img-16.jpg", "poster": "", "v": "", "alt": "Modest abaya, marble hall"}, {"id": "modest-abaya-studio-light-pic-299", "slug": "modest-abaya-studio-light-picture", "t": "Modest abaya, studio light (picture)", "p": 2.99, "d": "Modest fashion in bold daylight and shadow.", "k": "pic", "n": "Fashion prompts", "h": "n-pic-business-fashion", "img": "img-17.jpg", "poster": "", "v": "", "alt": "Modest abaya, studio light"}, {"id": "ivory-cape-jumpsuit-pic-299", "slug": "ivory-cape-jumpsuit-picture", "t": "Ivory cape jumpsuit (picture)", "p": 2.99, "d": "A tailored jumpsuit with a sweeping cape.", "k": "pic", "n": "Fashion prompts", "h": "n-pic-business-fashion", "img": "img-18.jpg", "poster": "", "v": "", "alt": "Ivory cape jumpsuit"}, {"id": "couture-runway-gown-pic-299", "slug": "couture-runway-gown-picture", "t": "Couture runway gown (picture)", "p": 2.99, "d": "A satin couture gown on a spotlit runway.", "k": "pic", "n": "Fashion prompts", "h": "n-pic-business-fashion", "img": "img-19.jpg", "poster": "", "v": "", "alt": "Couture runway gown"}, {"id": "golden-couture-gown-pic-299", "slug": "golden-couture-gown-picture", "t": "Golden couture gown (picture)", "p": 2.99, "d": "A sculptural gold pleated gown in dramatic studio light.", "k": "pic", "n": "Fashion", "h": "n-pic-business-fashion", "img": "golden-couture-gown.jpg", "poster": "", "v": "", "alt": "Golden couture gown"}, {"id": "fashion-pack-of-5-pic-999", "slug": "fashion-pack-of-5-picture", "t": "Fashion pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Fashion prompts", "h": "n-pic-business-fashion", "img": "", "poster": "", "v": "", "alt": "Fashion pack of 5 (picture)"}, {"id": "salon-and-beauty-picture-prompt-pic-299", "slug": "salon-and-beauty-picture-prompt-picture", "t": "Salon and beauty picture prompt (picture)", "p": 2.99, "d": "One ready-to-use picture prompt.", "k": "pic", "n": "Salon and beauty prompts", "h": "n-pic-business-salon-and-beauty", "img": "", "poster": "", "v": "", "alt": "Salon and beauty picture prompt (picture)"}, {"id": "salon-and-beauty-pack-of-5-pic-999", "slug": "salon-and-beauty-pack-of-5-picture", "t": "Salon and beauty pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Salon and beauty prompts", "h": "n-pic-business-salon-and-beauty", "img": "", "poster": "", "v": "", "alt": "Salon and beauty pack of 5 (picture)"}, {"id": "restaurant-and-food-picture-prompt-pic-299", "slug": "restaurant-and-food-picture-prompt-picture", "t": "Restaurant and food picture prompt (picture)", "p": 2.99, "d": "One ready-to-use picture prompt.", "k": "pic", "n": "Restaurant and food prompts", "h": "n-pic-business-restaurant-and-food", "img": "", "poster": "", "v": "", "alt": "Restaurant and food picture prompt (picture)"}, {"id": "restaurant-and-food-pack-of-5-pic-999", "slug": "restaurant-and-food-pack-of-5-picture", "t": "Restaurant and food pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Restaurant and food prompts", "h": "n-pic-business-restaurant-and-food", "img": "", "poster": "", "v": "", "alt": "Restaurant and food pack of 5 (picture)"}, {"id": "real-estate-picture-prompt-pic-299", "slug": "real-estate-picture-prompt-picture", "t": "Real estate picture prompt (picture)", "p": 2.99, "d": "One ready-to-use picture prompt.", "k": "pic", "n": "Real estate prompts", "h": "n-pic-business-real-estate", "img": "", "poster": "", "v": "", "alt": "Real estate picture prompt (picture)"}, {"id": "real-estate-pack-of-5-pic-999", "slug": "real-estate-pack-of-5-picture", "t": "Real estate pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Real estate prompts", "h": "n-pic-business-real-estate", "img": "", "poster": "", "v": "", "alt": "Real estate pack of 5 (picture)"}, {"id": "skincare-and-cosmetics-picture-prompt-pic-299", "slug": "skincare-and-cosmetics-picture-prompt-picture", "t": "Skincare and cosmetics picture prompt (picture)", "p": 2.99, "d": "One ready-to-use picture prompt.", "k": "pic", "n": "Skincare and cosmetics prompts", "h": "n-pic-business-skincare-and-cosmetics", "img": "", "poster": "", "v": "", "alt": "Skincare and cosmetics picture prompt (picture)"}, {"id": "skincare-and-cosmetics-pack-of-5-pic-999", "slug": "skincare-and-cosmetics-pack-of-5-picture", "t": "Skincare and cosmetics pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Skincare and cosmetics prompts", "h": "n-pic-business-skincare-and-cosmetics", "img": "", "poster": "", "v": "", "alt": "Skincare and cosmetics pack of 5 (picture)"}, {"id": "events-and-weddings-picture-prompt-pic-299", "slug": "events-and-weddings-picture-prompt-picture", "t": "Events and weddings picture prompt (picture)", "p": 2.99, "d": "One ready-to-use picture prompt.", "k": "pic", "n": "Events and weddings prompts", "h": "n-pic-business-events-and-weddings", "img": "", "poster": "", "v": "", "alt": "Events and weddings picture prompt (picture)"}, {"id": "events-and-weddings-pack-of-5-pic-999", "slug": "events-and-weddings-pack-of-5-picture", "t": "Events and weddings pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Events and weddings prompts", "h": "n-pic-business-events-and-weddings", "img": "", "poster": "", "v": "", "alt": "Events and weddings pack of 5 (picture)"}, {"id": "fitness-and-wellness-picture-prompt-pic-299", "slug": "fitness-and-wellness-picture-prompt-picture", "t": "Fitness and wellness picture prompt (picture)", "p": 2.99, "d": "One ready-to-use picture prompt.", "k": "pic", "n": "Fitness and wellness prompts", "h": "n-pic-business-fitness-and-wellness", "img": "", "poster": "", "v": "", "alt": "Fitness and wellness picture prompt (picture)"}, {"id": "fitness-and-wellness-pack-of-5-pic-999", "slug": "fitness-and-wellness-pack-of-5-picture", "t": "Fitness and wellness pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Fitness and wellness prompts", "h": "n-pic-business-fitness-and-wellness", "img": "", "poster": "", "v": "", "alt": "Fitness and wellness pack of 5 (picture)"}, {"id": "education-and-training-picture-prompt-pic-299", "slug": "education-and-training-picture-prompt-picture", "t": "Education and training picture prompt (picture)", "p": 2.99, "d": "One ready-to-use picture prompt.", "k": "pic", "n": "Education and training prompts", "h": "n-pic-business-education-and-training", "img": "", "poster": "", "v": "", "alt": "Education and training picture prompt (picture)"}, {"id": "education-and-training-pack-of-5-pic-999", "slug": "education-and-training-pack-of-5-picture", "t": "Education and training pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Education and training prompts", "h": "n-pic-business-education-and-training", "img": "", "poster": "", "v": "", "alt": "Education and training pack of 5 (picture)"}, {"id": "drama-picture-prompt-pic-299", "slug": "drama-picture-prompt-picture", "t": "Drama picture prompt (picture)", "p": 2.99, "d": "One ready-to-use picture prompt.", "k": "pic", "n": "Drama", "h": "n-pic-drama", "img": "", "poster": "", "v": "", "alt": "Drama picture prompt (picture)"}, {"id": "drama-pack-of-5-pic-999", "slug": "drama-pack-of-5-picture", "t": "Drama pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Drama", "h": "n-pic-drama", "img": "", "poster": "", "v": "", "alt": "Drama pack of 5 (picture)"}, {"id": "gardens-and-golden-years-picture-prompt-pic-299", "slug": "gardens-and-golden-years-picture-prompt-picture", "t": "Gardens and golden years picture prompt (picture)", "p": 2.99, "d": "One ready-to-use picture prompt.", "k": "pic", "n": "Gardens and golden years", "h": "n-pic-gardens-and-golden-years", "img": "", "poster": "", "v": "", "alt": "Gardens and golden years picture prompt (picture)"}, {"id": "gardens-and-golden-years-pack-of-5-pic-999", "slug": "gardens-and-golden-years-pack-of-5-picture", "t": "Gardens and golden years pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Gardens and golden years", "h": "n-pic-gardens-and-golden-years", "img": "", "poster": "", "v": "", "alt": "Gardens and golden years pack of 5 (picture)"}, {"id": "starter-bundle-pic-999", "slug": "starter-bundle-picture", "t": "Starter bundle (picture)", "p": 9.99, "d": "Starter creative bundle, sold together.", "k": "pic", "n": "Bundles", "h": "n-pic-bundles", "img": "img-20.jpg", "poster": "", "v": "", "alt": "Starter bundle cover"}, {"id": "bundles-pack-of-5-pic-999", "slug": "bundles-pack-of-5-picture", "t": "Bundles pack of 5 (picture)", "p": 9.99, "d": "Five related picture prompts at a better price.", "k": "pic", "n": "Bundles", "h": "n-pic-bundles", "img": "", "poster": "", "v": "", "alt": "Bundles pack of 5 (picture)"}, {"id": "anime-video-prompts-vid-499", "slug": "anime-video-prompts-video", "t": "Anime video prompts (video)", "p": 4.99, "d": "Action, emotion and motion.", "k": "vid", "n": "Anime", "h": "n-vid-anime", "img": "", "poster": "p-anime.jpg", "v": "anime.mp4", "alt": "Anime video prompts"}, {"id": "anime-pack-of-5-vid-1499", "slug": "anime-pack-of-5-video", "t": "Anime pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Anime", "h": "n-vid-anime", "img": "", "poster": "", "v": "", "alt": "Anime pack of 5 (video)"}, {"id": "rainy-day-fox-animated-vid-499", "slug": "rainy-day-fox-animated-video", "t": "Rainy-day fox, animated (video)", "p": 4.99, "d": "A cartoon fox and a bluebird splash through a village street.", "k": "vid", "n": "Cartoon", "h": "n-vid-cartoon", "img": "", "poster": "p-fox.jpg", "v": "fox.mp4", "alt": "Rainy-day fox, animated"}, {"id": "cartoon-pack-of-5-vid-1499", "slug": "cartoon-pack-of-5-video", "t": "Cartoon pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Cartoon", "h": "n-vid-cartoon", "img": "", "poster": "", "v": "", "alt": "Cartoon pack of 5 (video)"}, {"id": "hausa-video-prompt-vid-499", "slug": "hausa-video-prompt-video", "t": "Hausa video prompt (video)", "p": 4.99, "d": "One ready-to-use video prompt.", "k": "vid", "n": "Hausa", "h": "n-vid-african-tales-hausa", "img": "", "poster": "", "v": "", "alt": "Hausa video prompt (video)"}, {"id": "hausa-pack-of-5-vid-1499", "slug": "hausa-pack-of-5-video", "t": "Hausa pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Hausa", "h": "n-vid-african-tales-hausa", "img": "", "poster": "", "v": "", "alt": "Hausa pack of 5 (video)"}, {"id": "yoruba-video-prompt-vid-499", "slug": "yoruba-video-prompt-video", "t": "Yoruba video prompt (video)", "p": 4.99, "d": "One ready-to-use video prompt.", "k": "vid", "n": "Yoruba", "h": "n-vid-african-tales-yoruba", "img": "", "poster": "", "v": "", "alt": "Yoruba video prompt (video)"}, {"id": "yoruba-pack-of-5-vid-1499", "slug": "yoruba-pack-of-5-video", "t": "Yoruba pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Yoruba", "h": "n-vid-african-tales-yoruba", "img": "", "poster": "", "v": "", "alt": "Yoruba pack of 5 (video)"}, {"id": "igbo-video-prompt-vid-499", "slug": "igbo-video-prompt-video", "t": "Igbo video prompt (video)", "p": 4.99, "d": "One ready-to-use video prompt.", "k": "vid", "n": "Igbo", "h": "n-vid-african-tales-igbo", "img": "", "poster": "", "v": "", "alt": "Igbo video prompt (video)"}, {"id": "igbo-pack-of-5-vid-1499", "slug": "igbo-pack-of-5-video", "t": "Igbo pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Igbo", "h": "n-vid-african-tales-igbo", "img": "", "poster": "", "v": "", "alt": "Igbo pack of 5 (video)"}, {"id": "fulani-video-prompt-vid-499", "slug": "fulani-video-prompt-video", "t": "Fulani video prompt (video)", "p": 4.99, "d": "One ready-to-use video prompt.", "k": "vid", "n": "Fulani", "h": "n-vid-african-tales-fulani", "img": "", "poster": "", "v": "", "alt": "Fulani video prompt (video)"}, {"id": "fulani-pack-of-5-vid-1499", "slug": "fulani-pack-of-5-video", "t": "Fulani pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Fulani", "h": "n-vid-african-tales-fulani", "img": "", "poster": "", "v": "", "alt": "Fulani pack of 5 (video)"}, {"id": "how-children-pray-animated-vid-499", "slug": "how-children-pray-animated-video", "t": "How children pray, animated (video)", "p": 4.99, "d": "Short clips showing the steps of prayer.", "k": "vid", "n": "Muslim children", "h": "n-vid-kids-and-faith-muslim-children", "img": "", "poster": "", "v": "", "alt": "How children pray, animated (video)"}, {"id": "bismillah-and-daily-duas-vid-499", "slug": "bismillah-and-daily-duas-video", "t": "Bismillah and daily duas (video)", "p": 4.99, "d": "Everyday moments: eating, sleeping, greeting.", "k": "vid", "n": "Muslim children", "h": "n-vid-kids-and-faith-muslim-children", "img": "", "poster": "", "v": "", "alt": "Bismillah and daily duas (video)"}, {"id": "muslim-children-pack-of-5-vid-1499", "slug": "muslim-children-pack-of-5-video", "t": "Muslim children pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Muslim children", "h": "n-vid-kids-and-faith-muslim-children", "img": "", "poster": "", "v": "", "alt": "Muslim children pack of 5 (video)"}, {"id": "bible-story-animations-vid-499", "slug": "bible-story-animations-video", "t": "Bible story animations (video)", "p": 4.99, "d": "Short, gentle story clips.", "k": "vid", "n": "Christian children", "h": "n-vid-kids-and-faith-christian-children", "img": "", "poster": "", "v": "", "alt": "Bible story animations (video)"}, {"id": "sunday-school-stories-vid-499", "slug": "sunday-school-stories-video", "t": "Sunday school stories (video)", "p": 4.99, "d": "Songs, lessons and moral tales.", "k": "vid", "n": "Christian children", "h": "n-vid-kids-and-faith-christian-children", "img": "", "poster": "", "v": "", "alt": "Sunday school stories (video)"}, {"id": "christian-children-pack-of-5-vid-1499", "slug": "christian-children-pack-of-5-video", "t": "Christian children pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Christian children", "h": "n-vid-kids-and-faith-christian-children", "img": "", "poster": "", "v": "", "alt": "Christian children pack of 5 (video)"}, {"id": "romance-video-prompt-vid-499", "slug": "romance-video-prompt-video", "t": "Romance video prompt (video)", "p": 4.99, "d": "One ready-to-use video prompt.", "k": "vid", "n": "Romance", "h": "n-vid-romance", "img": "", "poster": "", "v": "", "alt": "Romance video prompt (video)"}, {"id": "romance-pack-of-5-vid-1499", "slug": "romance-pack-of-5-video", "t": "Romance pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Romance", "h": "n-vid-romance", "img": "", "poster": "", "v": "", "alt": "Romance pack of 5 (video)"}, {"id": "couples-family-and-group-video-prompt-vid-499", "slug": "couples-family-and-group-video-prompt-video", "t": "Couples, family and group video prompt (video)", "p": 4.99, "d": "One ready-to-use video prompt.", "k": "vid", "n": "Couples, family and group", "h": "n-vid-couples-family-and-group", "img": "", "poster": "", "v": "", "alt": "Couples, family and group video prompt (video)"}, {"id": "couples-family-and-group-pack-of-5-vid-1499", "slug": "couples-family-and-group-pack-of-5-video", "t": "Couples, family and group pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Couples, family and group", "h": "n-vid-couples-family-and-group", "img": "", "poster": "", "v": "", "alt": "Couples, family and group pack of 5 (video)"}, {"id": "cinematic-scenes-vid-499", "slug": "cinematic-scenes-video", "t": "Cinematic scenes (video)", "p": 4.99, "d": "Story moments with camera moves.", "k": "vid", "n": "Cinematic", "h": "n-vid-cinematic", "img": "", "poster": "p-cinematic.jpg", "v": "cinematic.mp4", "alt": "Cinematic scenes"}, {"id": "cinematic-pack-of-5-vid-1499", "slug": "cinematic-pack-of-5-video", "t": "Cinematic pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Cinematic", "h": "n-vid-cinematic", "img": "", "poster": "", "v": "", "alt": "Cinematic pack of 5 (video)"}, {"id": "modest-abaya-walk-vid-499", "slug": "modest-abaya-walk-video", "t": "Modest abaya walk (video)", "p": 4.99, "d": "A model glides through an arched marble hall.", "k": "vid", "n": "Portrait and fashion", "h": "n-vid-portrait-and-fashion", "img": "", "poster": "p-abaya.jpg", "v": "abaya.mp4", "alt": "Modest abaya walk"}, {"id": "portrait-and-fashion-pack-of-5-vid-1499", "slug": "portrait-and-fashion-pack-of-5-video", "t": "Portrait and fashion pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Portrait and fashion", "h": "n-vid-portrait-and-fashion", "img": "", "poster": "", "v": "", "alt": "Portrait and fashion pack of 5 (video)"}, {"id": "adverts-and-promos-vid-499", "slug": "adverts-and-promos-video", "t": "Adverts and promos (video)", "p": 4.99, "d": "Skincare, beauty and brand adverts that sell.", "k": "vid", "n": "Business", "h": "n-vid-business", "img": "", "poster": "p-advert.jpg", "v": "advert.mp4", "alt": "Adverts and promos"}, {"id": "business-pack-of-5-vid-1499", "slug": "business-pack-of-5-video", "t": "Business pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Business", "h": "n-vid-business", "img": "", "poster": "", "v": "", "alt": "Business pack of 5 (video)"}, {"id": "couture-runway-walk-vid-499", "slug": "couture-runway-walk-video", "t": "Couture runway walk (video)", "p": 4.99, "d": "A runway gown in motion, with the audience behind.", "k": "vid", "n": "Fashion prompts", "h": "n-vid-business-fashion", "img": "", "poster": "p-runway.jpg", "v": "runway.mp4", "alt": "Couture runway walk"}, {"id": "fashion-pack-of-5-vid-1499", "slug": "fashion-pack-of-5-video", "t": "Fashion pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Fashion prompts", "h": "n-vid-business-fashion", "img": "", "poster": "", "v": "", "alt": "Fashion pack of 5 (video)"}, {"id": "salon-and-beauty-video-prompt-vid-499", "slug": "salon-and-beauty-video-prompt-video", "t": "Salon and beauty video prompt (video)", "p": 4.99, "d": "One ready-to-use video prompt.", "k": "vid", "n": "Salon and beauty prompts", "h": "n-vid-business-salon-and-beauty", "img": "", "poster": "", "v": "", "alt": "Salon and beauty video prompt (video)"}, {"id": "salon-and-beauty-pack-of-5-vid-1499", "slug": "salon-and-beauty-pack-of-5-video", "t": "Salon and beauty pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Salon and beauty prompts", "h": "n-vid-business-salon-and-beauty", "img": "", "poster": "", "v": "", "alt": "Salon and beauty pack of 5 (video)"}, {"id": "restaurant-and-food-video-prompt-vid-499", "slug": "restaurant-and-food-video-prompt-video", "t": "Restaurant and food video prompt (video)", "p": 4.99, "d": "One ready-to-use video prompt.", "k": "vid", "n": "Restaurant and food prompts", "h": "n-vid-business-restaurant-and-food", "img": "", "poster": "", "v": "", "alt": "Restaurant and food video prompt (video)"}, {"id": "restaurant-and-food-pack-of-5-vid-1499", "slug": "restaurant-and-food-pack-of-5-video", "t": "Restaurant and food pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Restaurant and food prompts", "h": "n-vid-business-restaurant-and-food", "img": "", "poster": "", "v": "", "alt": "Restaurant and food pack of 5 (video)"}, {"id": "real-estate-video-prompt-vid-499", "slug": "real-estate-video-prompt-video", "t": "Real estate video prompt (video)", "p": 4.99, "d": "One ready-to-use video prompt.", "k": "vid", "n": "Real estate prompts", "h": "n-vid-business-real-estate", "img": "", "poster": "", "v": "", "alt": "Real estate video prompt (video)"}, {"id": "real-estate-pack-of-5-vid-1499", "slug": "real-estate-pack-of-5-video", "t": "Real estate pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Real estate prompts", "h": "n-vid-business-real-estate", "img": "", "poster": "", "v": "", "alt": "Real estate pack of 5 (video)"}, {"id": "skincare-and-cosmetics-video-prompt-vid-499", "slug": "skincare-and-cosmetics-video-prompt-video", "t": "Skincare and cosmetics video prompt (video)", "p": 4.99, "d": "One ready-to-use video prompt.", "k": "vid", "n": "Skincare and cosmetics prompts", "h": "n-vid-business-skincare-and-cosmetics", "img": "", "poster": "", "v": "", "alt": "Skincare and cosmetics video prompt (video)"}, {"id": "skincare-and-cosmetics-pack-of-5-vid-1499", "slug": "skincare-and-cosmetics-pack-of-5-video", "t": "Skincare and cosmetics pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Skincare and cosmetics prompts", "h": "n-vid-business-skincare-and-cosmetics", "img": "", "poster": "", "v": "", "alt": "Skincare and cosmetics pack of 5 (video)"}, {"id": "events-and-weddings-video-prompt-vid-499", "slug": "events-and-weddings-video-prompt-video", "t": "Events and weddings video prompt (video)", "p": 4.99, "d": "One ready-to-use video prompt.", "k": "vid", "n": "Events and weddings prompts", "h": "n-vid-business-events-and-weddings", "img": "", "poster": "", "v": "", "alt": "Events and weddings video prompt (video)"}, {"id": "events-and-weddings-pack-of-5-vid-1499", "slug": "events-and-weddings-pack-of-5-video", "t": "Events and weddings pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Events and weddings prompts", "h": "n-vid-business-events-and-weddings", "img": "", "poster": "", "v": "", "alt": "Events and weddings pack of 5 (video)"}, {"id": "fitness-and-wellness-video-prompt-vid-499", "slug": "fitness-and-wellness-video-prompt-video", "t": "Fitness and wellness video prompt (video)", "p": 4.99, "d": "One ready-to-use video prompt.", "k": "vid", "n": "Fitness and wellness prompts", "h": "n-vid-business-fitness-and-wellness", "img": "", "poster": "", "v": "", "alt": "Fitness and wellness video prompt (video)"}, {"id": "fitness-and-wellness-pack-of-5-vid-1499", "slug": "fitness-and-wellness-pack-of-5-video", "t": "Fitness and wellness pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Fitness and wellness prompts", "h": "n-vid-business-fitness-and-wellness", "img": "", "poster": "", "v": "", "alt": "Fitness and wellness pack of 5 (video)"}, {"id": "education-and-training-video-prompt-vid-499", "slug": "education-and-training-video-prompt-video", "t": "Education and training video prompt (video)", "p": 4.99, "d": "One ready-to-use video prompt.", "k": "vid", "n": "Education and training prompts", "h": "n-vid-business-education-and-training", "img": "", "poster": "", "v": "", "alt": "Education and training video prompt (video)"}, {"id": "education-and-training-pack-of-5-vid-1499", "slug": "education-and-training-pack-of-5-video", "t": "Education and training pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Education and training prompts", "h": "n-vid-business-education-and-training", "img": "", "poster": "", "v": "", "alt": "Education and training pack of 5 (video)"}, {"id": "drama-and-short-film-vid-499", "slug": "drama-and-short-film-video", "t": "Drama and short film (video)", "p": 4.99, "d": "Moody, character-led scenes.", "k": "vid", "n": "Drama", "h": "n-vid-drama", "img": "", "poster": "p-drama.jpg", "v": "drama.mp4", "alt": "Drama and short film"}, {"id": "drama-pack-of-5-vid-1499", "slug": "drama-pack-of-5-video", "t": "Drama pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Drama", "h": "n-vid-drama", "img": "", "poster": "", "v": "", "alt": "Drama pack of 5 (video)"}, {"id": "gardens-and-golden-years-video-prompt-vid-499", "slug": "gardens-and-golden-years-video-prompt-video", "t": "Gardens and golden years video prompt (video)", "p": 4.99, "d": "One ready-to-use video prompt.", "k": "vid", "n": "Gardens and golden years", "h": "n-vid-gardens-and-golden-years", "img": "", "poster": "", "v": "", "alt": "Gardens and golden years video prompt (video)"}, {"id": "gardens-and-golden-years-pack-of-5-vid-1499", "slug": "gardens-and-golden-years-pack-of-5-video", "t": "Gardens and golden years pack of 5 (video)", "p": 14.99, "d": "Five related video prompts at a better price.", "k": "vid", "n": "Gardens and golden years", "h": "n-vid-gardens-and-golden-years", "img": "", "poster": "", "v": "", "alt": "Gardens and golden years pack of 5 (video)"}, {"id": "rooftop-sunset-braided-girl-pic-299", "slug": "rooftop-sunset-braided-girl-picture", "t": "Rooftop sunset, braided girl (picture)", "p": 2.99, "d": "A stylish anime-style portrait with braids, set above a city at sunset.", "k": "pic", "n": "Africa anime", "h": "n-pic-anime-africa", "img": "anime-rooftop-braids.jpg", "poster": "", "v": "", "alt": "Rooftop sunset, braided girl"}, {"id": "african-print-gown-and-gele-pic-299", "slug": "african-print-gown-and-gele-picture", "t": "African print gown and gele (picture)", "p": 2.99, "d": "An elegant African print gown with a matching head wrap in a warm interior.", "k": "pic", "n": "Africa anime", "h": "n-pic-anime-africa", "img": "africa-print-gown-room.jpg", "poster": "", "v": "", "alt": "African print gown and gele"}, {"id": "african-print-portrait-at-sunset-pic-299", "slug": "african-print-portrait-at-sunset-picture", "t": "African print portrait at sunset (picture)", "p": 2.99, "d": "A seated portrait in bold African print with a sunset valley behind.", "k": "pic", "n": "Africa anime", "h": "n-pic-anime-africa", "img": "africa-print-sunset.jpg", "poster": "", "v": "", "alt": "African print portrait at sunset"}, {"id": "hausa-man-in-a-black-babban-riga-pic-299", "slug": "hausa-man-in-a-black-babban-riga-picture", "t": "Hausa man in a black babban riga (picture)", "p": 2.99, "d": "A man in a black embroidered babban riga stands before a mud-brick mosque.", "k": "pic", "n": "Africa anime", "h": "n-pic-anime-africa", "img": "hausa-black-babban-riga.jpg", "poster": "", "v": "", "alt": "Hausa man in a black babban riga"}, {"id": "africa-anime-picture-pack-of-5-pic-999", "slug": "africa-anime-picture-pack-of-5-picture", "t": "Africa anime picture pack of 5 (picture)", "p": 9.99, "d": "Five related prompts at a better price.", "k": "pic", "n": "Africa anime", "h": "n-pic-anime-africa", "img": "", "poster": "", "v": "", "alt": "Africa anime picture pack of 5 (picture)"}, {"id": "africa-anime-video-prompt-vid-499", "slug": "africa-anime-video-prompt-video", "t": "Africa anime video prompt (video)", "p": 4.99, "d": "One cute, funny Africa anime video prompt.", "k": "vid", "n": "Africa anime", "h": "n-vid-anime-africa", "img": "", "poster": "", "v": "", "alt": "Africa anime video prompt (video)"}, {"id": "africa-anime-video-pack-of-5-vid-1499", "slug": "africa-anime-video-pack-of-5-video", "t": "Africa anime video pack of 5 (video)", "p": 14.99, "d": "Five related prompts at a better price.", "k": "vid", "n": "Africa anime", "h": "n-vid-anime-africa", "img": "", "poster": "", "v": "", "alt": "Africa anime video pack of 5 (video)"}];
+const HUBBYID = new Map(HUBS.map((h) => [h.id, h]));
 
 const enc = new TextEncoder();
 const json = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...h } });
@@ -578,7 +581,8 @@ async function markPaid(env, order, tx) {
 }
 const flag = (env, order, why) => env.DB.prepare("UPDATE orders SET status='review',note=? WHERE ref=? AND status!='paid'").bind(why, order.ref).run();
 async function deliver(env, order) {
-  return JSON.parse(order.items).map((id) => ({ id, title: CATALOG[id]?.t || id, kind: kindOf(id) }));
+  const ids = JSON.parse(order.items), T = await titlesFor(env, ids);
+  return ids.map((id) => ({ id, title: T.get(id).t, kind: T.get(id).kind }));
 }
 
 async function checkout({ request, env }) {
@@ -591,8 +595,8 @@ async function checkout({ request, env }) {
   if (!ids.length || ids.length > 25) return json({ error: 'Your cart is empty or too large.' }, 400);
   const lines = [];
   for (const id of ids) {
-    const p = CATALOG[id];
-    if (!p) return json({ error: 'One of the items is no longer available.', item: id }, 400);
+    const p = await productOf(env, id);
+    if (!p || p.status !== 'published') return json({ error: 'One of the items is no longer available.', item: id }, 400);
     lines.push({ id, title: p.t, usd: p.p });
   }
   const fx = await getRate(env);
@@ -813,6 +817,7 @@ async function admin2faEnable({ request, env }) {
   const codes = [];
   for (let i = 0; i < 10; i++) { const c = rand(5); codes.push(c.slice(0, 5) + '-' + c.slice(5)); await env.DB.prepare('INSERT INTO admin_recovery(code_hash,used,created_at) VALUES(?,0,?)').bind(await sha256('rc:' + c), Date.now()).run(); }
   await env.DB.prepare('UPDATE admin_security SET enabled=1,updated_at=? WHERE id=1').bind(Date.now()).run();
+  await audit(env, request, 'security.2fa.on', typeof b !== 'undefined' && b ? String(b.id || b.key || b.code || b.platform || b.action || '') : '', '');
   return json({ ok: true, recovery: codes });
 }
 async function admin2faDisable({ request, env }) {
@@ -823,6 +828,7 @@ async function admin2faDisable({ request, env }) {
   const ok = /^\d{6}$/.test(code) ? await totpCheck(env, code) : await useRecovery(env, code);
   if (!ok) return json({ error: 'That code is not right.' }, 401);
   await env.DB.prepare('DELETE FROM admin_security').run(); await env.DB.prepare('DELETE FROM admin_recovery').run();
+  await audit(env, request, 'security.2fa.off', typeof b !== 'undefined' && b ? String(b.id || b.key || b.code || b.platform || b.action || '') : '', '');
   return json({ ok: true });
 }
 
@@ -832,6 +838,7 @@ async function adminBackup({ env }, url) {
   const what = url.searchParams.get('what');
   let data;
   if (what === 'content') data = { format: 'ibjstudio-content-backup', version: 1, created: new Date().toISOString(),
+    products: await rowsOf(env, 'SELECT id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source FROM products'),
     prompts: await rowsOf(env, 'SELECT product_id,content FROM prompts'),
     prompt_variants: await rowsOf(env, 'SELECT product_id,platform,label,content,instructions FROM prompt_variants'),
     books: await rowsOf(env, 'SELECT product_id,title,author,blurb,cover,body,pdf_b64 FROM books'),
@@ -858,13 +865,13 @@ async function adminRestore({ request, env }) {
   const n = { prompts: 0, ai_versions: 0, books: 0, pictures: 0, cards: 0, skipped: 0 };
   const isB64 = (x, max) => typeof x === 'string' && x.length <= max && /^[A-Za-z0-9+/=]*$/.test(x);
   for (const p of Array.isArray(d.prompts) ? d.prompts : []) {
-    if (CATALOG[p.product_id] && typeof p.content === 'string' && p.content.length <= 20000) { await env.DB.prepare('INSERT INTO prompts(product_id,content,updated_at) VALUES(?,?,?) ON CONFLICT(product_id) DO UPDATE SET content=excluded.content,updated_at=excluded.updated_at').bind(p.product_id, p.content, Date.now()).run(); n.prompts++; } else n.skipped++;
+    if ((await productOf(env, p.product_id)) && typeof p.content === 'string' && p.content.length <= 20000) { await env.DB.prepare('INSERT INTO prompts(product_id,content,updated_at) VALUES(?,?,?) ON CONFLICT(product_id) DO UPDATE SET content=excluded.content,updated_at=excluded.updated_at').bind(p.product_id, p.content, Date.now()).run(); n.prompts++; } else n.skipped++;
   }
   for (const v of Array.isArray(d.prompt_variants) ? d.prompt_variants : []) {
-    if (CATALOG[v.product_id] && !isBook(v.product_id) && /^[a-z0-9-]{2,30}$/.test(String(v.platform)) && typeof v.content === 'string' && v.content.length > 0 && v.content.length <= 20000) { await env.DB.prepare('INSERT INTO prompt_variants(product_id,platform,label,content,instructions,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(product_id,platform) DO UPDATE SET label=excluded.label,content=excluded.content,instructions=excluded.instructions,updated_at=excluded.updated_at').bind(v.product_id, v.platform, clean(v.label, 60), v.content, clean(v.instructions, 1000), Date.now()).run(); n.ai_versions++; } else n.skipped++;
+    if ((await productOf(env, v.product_id)) && !isBook(v.product_id) && /^[a-z0-9-]{2,30}$/.test(String(v.platform)) && typeof v.content === 'string' && v.content.length > 0 && v.content.length <= 20000) { await env.DB.prepare('INSERT INTO prompt_variants(product_id,platform,label,content,instructions,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(product_id,platform) DO UPDATE SET label=excluded.label,content=excluded.content,instructions=excluded.instructions,updated_at=excluded.updated_at').bind(v.product_id, v.platform, clean(v.label, 60), v.content, clean(v.instructions, 1000), Date.now()).run(); n.ai_versions++; } else n.skipped++;
   }
   for (const k of Array.isArray(d.books) ? d.books : []) {
-    if (CATALOG[k.product_id] && isBook(k.product_id) && clean(k.title, 200) && typeof (k.body ?? '') === 'string' && String(k.body ?? '').length <= 900000 && (k.pdf_b64 == null || k.pdf_b64 === '' || isB64(k.pdf_b64, 1900000))) { await env.DB.prepare('INSERT INTO books(product_id,title,author,blurb,cover,body,pdf_b64,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(product_id) DO UPDATE SET title=excluded.title,author=excluded.author,blurb=excluded.blurb,cover=excluded.cover,body=excluded.body,pdf_b64=excluded.pdf_b64,updated_at=excluded.updated_at').bind(k.product_id, clean(k.title, 200), clean(k.author, 120), clean(k.blurb, 3000), clean(k.cover, 200), String(k.body ?? ''), k.pdf_b64 || null, Date.now()).run(); n.books++; } else n.skipped++;
+    if ((await productOf(env, k.product_id)) && isBook(k.product_id) && clean(k.title, 200) && typeof (k.body ?? '') === 'string' && String(k.body ?? '').length <= 900000 && (k.pdf_b64 == null || k.pdf_b64 === '' || isB64(k.pdf_b64, 1900000))) { await env.DB.prepare('INSERT INTO books(product_id,title,author,blurb,cover,body,pdf_b64,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(product_id) DO UPDATE SET title=excluded.title,author=excluded.author,blurb=excluded.blurb,cover=excluded.cover,body=excluded.body,pdf_b64=excluded.pdf_b64,updated_at=excluded.updated_at').bind(k.product_id, clean(k.title, 200), clean(k.author, 120), clean(k.blurb, 3000), clean(k.cover, 200), String(k.body ?? ''), k.pdf_b64 || null, Date.now()).run(); n.books++; } else n.skipped++;
   }
   const SIG = { 'image/jpeg': '/9j/', 'image/png': 'iVBOR', 'image/webp': 'UklGR' };
   for (const im of Array.isArray(d.site_images) ? d.site_images : []) {
@@ -876,6 +883,7 @@ async function adminRestore({ request, env }) {
     const pathOk = (/^\/?[A-Za-z0-9._\/-]{1,120}$/.test(String(c.image_path)) && !String(c.image_path).includes('..')) || /^\/api\/img\?id=card-[a-z0-9-]{3,80}$/.test(String(c.image_path));
     if (/^[a-z]{3,20}$/.test(String(c.level)) && ['standard', 'founding'].includes(c.kind) && pathOk && layout && typeof layout.width === 'number' && typeof layout.height === 'number' && okBox(layout.name) && okBox(layout.id)) { await env.DB.prepare('INSERT INTO card_templates(level,kind,image_path,layout,active,updated_at) VALUES(?,?,?,?,1,?) ON CONFLICT(level,kind) DO UPDATE SET image_path=excluded.image_path,layout=excluded.layout,active=1,updated_at=excluded.updated_at').bind(c.level, c.kind, c.image_path, JSON.stringify(layout), Date.now()).run(); n.cards++; } else n.skipped++;
   }
+  await audit(env, request, 'backup.restore', typeof b !== 'undefined' && b ? String(b.id || b.key || b.code || b.platform || b.action || '') : '', '');
   return json({ ok: true, restored: n });
 }
 const adminLogout = () => json({ ok: true }, 200, { 'set-cookie': `${COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0` });
@@ -927,23 +935,26 @@ async function adminPrompts({ request, env }, url) {
   if (request.method === 'GET') {
     const id = url.searchParams.get('id');
     if (id) {
-      if (!CATALOG[id]) return json({ error: 'Unknown product' }, 404);
+      const prod = await productOf(env, id);
+      if (!prod) return json({ error: 'Unknown product' }, 404);
       const p = await env.DB.prepare('SELECT content FROM prompts WHERE product_id=?').bind(id).first();
-      return json({ id, title: CATALOG[id].t, usd: CATALOG[id].p, content: p ? p.content : '' });
+      return json({ id, title: prod.t, usd: prod.p, content: p ? p.content : '' });
     }
     const set = new Set((await env.DB.prepare('SELECT product_id FROM prompts').all()).results.map((r) => r.product_id));
-    return json({ products: Object.entries(CATALOG).map(([id, p]) => ({ id, title: p.t, usd: p.p, hasContent: set.has(id) })) });
+    return json({ products: (await allProducts(env)).map((p) => ({ id: p.id, title: p.title, usd: p.usd, hasContent: set.has(p.id) })) });
   }
   const b = await readJSON(request, 40000);
-  if (!CATALOG[b.id]) return json({ error: 'Unknown product' }, 404);
+  if (!(await productOf(env, b.id))) return json({ error: 'Unknown product' }, 404);
   const content = clean(b.content, 30000);
   if (!content) await env.DB.prepare('DELETE FROM prompts WHERE product_id=?').bind(b.id).run();
   else await env.DB.prepare('INSERT INTO prompts(product_id,content,updated_at) VALUES(?,?,?) ON CONFLICT(product_id) DO UPDATE SET content=excluded.content,updated_at=excluded.updated_at').bind(b.id, content, Date.now()).run();
+  await audit(env, request, 'prompt.save', typeof b !== 'undefined' && b ? String(b.id || b.key || b.code || b.platform || b.action || '') : '', '');
   return json({ ok: true });
 }
 async function adminOrders({ env }) {
   const rows = (await env.DB.prepare('SELECT ref,email,items,usd_total,ngn_kobo,status,note,created_at,paid_at FROM orders ORDER BY created_at DESC LIMIT 100').all()).results;
-  return json({ orders: rows.map((r) => ({ ...r, ngn: r.ngn_kobo / 100, items: JSON.parse(r.items).map((i) => CATALOG[i]?.t || i) })) });
+  const T = await titlesFor(env, rows.flatMap((r) => JSON.parse(r.items)));
+  return json({ orders: rows.map((r) => ({ ...r, ngn: r.ngn_kobo / 100, items: JSON.parse(r.items).map((i) => T.get(i).t) })) });
 }
 
 // ---------- Vault: customer accounts by email link ----------
@@ -1031,7 +1042,8 @@ async function vaultMe({ request, env }) {
   const c = await vaultCustomer(request, env);
   if (!c) return json({ error: 'Please sign in.' }, 401);
   const rows = (await env.DB.prepare("SELECT ref,items,usd_total,ngn_kobo,paid_at FROM orders WHERE email=? AND status='paid' ORDER BY paid_at DESC").bind(c.email).all()).results;
-  const purchases = rows.map((o) => ({ ref: o.ref, at: o.paid_at, usd: o.usd_total, ngn: o.ngn_kobo / 100, items: JSON.parse(o.items).map((id) => ({ id, title: CATALOG[id]?.t || id, kind: kindOf(id) })) }));
+  const T = await titlesFor(env, rows.flatMap((o) => JSON.parse(o.items)));
+  const purchases = rows.map((o) => ({ ref: o.ref, at: o.paid_at, usd: o.usd_total, ngn: o.ngn_kobo / 100, items: JSON.parse(o.items).map((id) => ({ id, title: T.get(id).t, kind: T.get(id).kind })) }));
   const seen = new Map();
   purchases.forEach((p) => p.items.forEach((i) => { if (!seen.has(i.id)) seen.set(i.id, { ...i, at: p.at }); }));
   const items = [...seen.values()];
@@ -1063,7 +1075,8 @@ async function vaultPrompt({ request, env }, url) {
   const c = await vaultCustomer(request, env);
   if (!c) return json({ error: 'Please sign in.' }, 401);
   const id = url.searchParams.get('id') || '';
-  if (!CATALOG[id] || !(await owns(env, c.email, id))) return json({ error: 'Not found' }, 404);
+  const prod = await productOf(env, id);
+  if (!prod || !(await owns(env, c.email, id))) return json({ error: 'Not found' }, 404);
   const kind = kindOf(id);
   if (kind === 'book') return json({ error: 'This item is a book.' }, 400);
   const orig = await env.DB.prepare('SELECT content FROM prompts WHERE product_id=?').bind(id).first();
@@ -1075,13 +1088,13 @@ async function vaultPrompt({ request, env }, url) {
   let adapted = null, instructions = null, label = null;
   const chosen = sel && platforms.find((p) => p.slug === sel);
   if (chosen) { const v = have.get(sel); label = chosen.label; instructions = (v && v.instructions) || HOWTO[sel] || HOWTO.other; adapted = v ? v.content : null; }
-  return json({ id, title: CATALOG[id].t, kind, original: orig ? orig.content : null, platforms, selected: chosen ? sel : null, label, adapted, instructions });
+  return json({ id, title: prod.t, kind, original: orig ? orig.content : null, platforms, selected: chosen ? sel : null, label, adapted, instructions });
 }
 async function vaultBook({ request, env }, url) {
   const c = await vaultCustomer(request, env);
   if (!c) return json({ error: 'Please sign in.' }, 401);
   const id = url.searchParams.get('id') || '';
-  if (!CATALOG[id] || !isBook(id) || !(await owns(env, c.email, id))) return json({ error: 'Not found' }, 404);
+  if (!isBook(id) || !(await productOf(env, id)) || !(await owns(env, c.email, id))) return json({ error: 'Not found' }, 404);
   const b = await env.DB.prepare("SELECT title,author,blurb,cover,body,(pdf_b64 IS NOT NULL AND pdf_b64<>'') AS has_pdf FROM books WHERE product_id=?").bind(id).first();
   if (!b) return json({ error: 'This book is being prepared. Please check back soon.' }, 404);
   return json({ id, title: b.title, author: b.author, blurb: b.blurb, cover: b.cover, body: b.body || '', hasPdf: !!b.has_pdf });
@@ -1090,7 +1103,7 @@ async function vaultBookPdf({ request, env }, url) {
   const c = await vaultCustomer(request, env);
   if (!c) return json({ error: 'Please sign in.' }, 401);
   const id = url.searchParams.get('id') || '';
-  if (!CATALOG[id] || !isBook(id) || !(await owns(env, c.email, id))) return json({ error: 'Not found' }, 404);
+  if (!isBook(id) || !(await productOf(env, id)) || !(await owns(env, c.email, id))) return json({ error: 'Not found' }, 404);
   const b = await env.DB.prepare('SELECT title,pdf_b64 FROM books WHERE product_id=?').bind(id).first();
   if (!b || !b.pdf_b64) return json({ error: 'The download is not ready yet.' }, 404);
   const bin = atob(b.pdf_b64), bytes = new Uint8Array(bin.length);
@@ -1101,25 +1114,26 @@ async function vaultBookPdf({ request, env }, url) {
 async function adminVariants({ request, env }, url) {
   if (request.method === 'GET') {
     const id = url.searchParams.get('id');
-    if (!CATALOG[id]) return json({ error: 'Unknown product' }, 404);
+    if (!(await productOf(env, id))) return json({ error: 'Unknown product' }, 404);
     return json({ id, kind: kindOf(id), standard: PLATFORMS[kindOf(id)] || [], variants: (await env.DB.prepare('SELECT platform,label,content,instructions FROM prompt_variants WHERE product_id=?').bind(id).all()).results });
   }
   const b = await readJSON(request, 60000);
   const platform = clean(b.platform, 30).toLowerCase();
-  if (!CATALOG[b.id] || isBook(b.id)) return json({ error: 'Unknown product' }, 404);
+  if (!(await productOf(env, b.id)) || isBook(b.id)) return json({ error: 'Unknown product' }, 404);
   if (!/^[a-z0-9-]{2,30}$/.test(platform)) return json({ error: 'Platform name: letters, numbers and dashes only.' }, 400);
   const content = clean(b.content, 20000);
   if (!content) await env.DB.prepare('DELETE FROM prompt_variants WHERE product_id=? AND platform=?').bind(b.id, platform).run();
   else await env.DB.prepare('INSERT INTO prompt_variants(product_id,platform,label,content,instructions,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(product_id,platform) DO UPDATE SET label=excluded.label,content=excluded.content,instructions=excluded.instructions,updated_at=excluded.updated_at').bind(b.id, platform, clean(b.label, 60), content, clean(b.instructions, 1000), Date.now()).run();
+  await audit(env, request, 'ai-version.save', typeof b !== 'undefined' && b ? String(b.id || b.key || b.code || b.platform || b.action || '') : '', '');
   return json({ ok: true });
 }
 async function adminBooks({ request, env }) {
   if (request.method === 'GET') {
     const have = new Map((await env.DB.prepare("SELECT product_id,title,author,blurb,cover,length(body) AS chars,(pdf_b64 IS NOT NULL AND pdf_b64<>'') AS pdf FROM books").all()).results.map((r) => [r.product_id, r]));
-    return json({ books: Object.entries(CATALOG).filter(([id]) => isBook(id)).map(([id, p]) => ({ id, catalogTitle: p.t, saved: have.get(id) || null })) });
+    return json({ books: (await allProducts(env)).filter((p) => isBook(p.id)).map((p) => ({ id: p.id, catalogTitle: p.title, saved: have.get(p.id) || null })) });
   }
   const b = await readJSON(request, 2800000);
-  if (!CATALOG[b.id] || !isBook(b.id)) return json({ error: 'Unknown book product' }, 404);
+  if (!(await productOf(env, b.id)) || !isBook(b.id)) return json({ error: 'Unknown book product' }, 404);
   const title = clean(b.title, 200), body = String(b.body ?? '').slice(0, 900000);
   if (!title) return json({ error: 'A title is required.' }, 400);
   let pdf = b.pdf_b64 ? String(b.pdf_b64) : null;
@@ -1129,6 +1143,7 @@ async function adminBooks({ request, env }) {
   const prev = await env.DB.prepare('SELECT pdf_b64 FROM books WHERE product_id=?').bind(b.id).first();
   if (!pdf && prev) pdf = prev.pdf_b64;
   await env.DB.prepare('INSERT INTO books(product_id,title,author,blurb,cover,body,pdf_b64,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(product_id) DO UPDATE SET title=excluded.title,author=excluded.author,blurb=excluded.blurb,cover=excluded.cover,body=excluded.body,pdf_b64=excluded.pdf_b64,updated_at=excluded.updated_at').bind(b.id, title, clean(b.author, 120), clean(b.blurb, 3000), cover, body, pdf, Date.now()).run();
+  await audit(env, request, 'book.save', typeof b !== 'undefined' && b ? String(b.id || b.key || b.code || b.platform || b.action || '') : '', '');
   return json({ ok: true });
 }
 
@@ -1217,6 +1232,7 @@ async function adminCards({ request, env }) {
   const okRect = (o) => o && ['x', 'y', 'w', 'h'].every((k) => typeof o[k] === 'number' && isFinite(o[k]));
   if ((layout.date && !okBox(layout.date)) || (layout.photo && !okRect(layout.photo))) return json({ error: 'date needs x,y,size and photo needs x,y,w,h.' }, 400);
   await env.DB.prepare('INSERT INTO card_templates(level,kind,image_path,layout,active,updated_at) VALUES(?,?,?,?,1,?) ON CONFLICT(level,kind) DO UPDATE SET image_path=excluded.image_path,layout=excluded.layout,active=1,updated_at=excluded.updated_at').bind(level, kind, path, JSON.stringify(layout), Date.now()).run();
+  await audit(env, request, 'card.save', typeof b !== 'undefined' && b ? String(b.id || b.key || b.code || b.platform || b.action || '') : '', '');
   return json({ ok: true });
 }
 async function adminMembers({ request, env }) {
@@ -1294,7 +1310,8 @@ async function adminMap({ request, env }) {
     if (b.action === 'delete') await env.DB.prepare('DELETE FROM map_signatures WHERE customer_id=?').bind(idr.customer_id).run();
     else if (b.action === 'hide' || b.action === 'show') await env.DB.prepare('UPDATE map_signatures SET hidden=? WHERE customer_id=?').bind(b.action === 'hide' ? 1 : 0, idr.customer_id).run();
     else return json({ error: 'Unknown action' }, 400);
-    return json({ ok: true });
+    await audit(env, request, 'map.moderate', typeof b !== 'undefined' && b ? String(b.id || b.key || b.code || b.platform || b.action || '') : '', '');
+  return json({ ok: true });
   }
   const rows = (await env.DB.prepare('SELECT i.code,c.email,s.alias,s.country,s.city,s.hidden,s.updated_at FROM map_signatures s JOIN ibj_ids i ON i.customer_id=s.customer_id JOIN customers c ON c.id=s.customer_id ORDER BY s.updated_at DESC LIMIT 300').all()).results;
   return json({ signatures: rows, stats: await communityStats(env) });
@@ -1305,10 +1322,11 @@ async function adminImage({ request, env }) {
   const b = await readJSON(request, 2900000);
   const id = clean(b.id, 90);
   if (!/^(book|card)-[a-z0-9-]{3,80}$/.test(id)) return json({ error: 'Unknown picture slot.' }, 400);
-  if (id.startsWith('book-') && !CATALOG[id.slice(5)]) return json({ error: 'Unknown book.' }, 404);
+  if (id.startsWith('book-') && !(await productOf(env, id.slice(5)))) return json({ error: 'Unknown book.' }, 404);
   if (b.remove) {
     await env.DB.prepare('DELETE FROM site_images WHERE id=?').bind(id).run();
     if (id.startsWith('book-')) await env.DB.prepare("UPDATE books SET cover='' WHERE product_id=?").bind(id.slice(5)).run();
+    await audit(env, request, 'image.remove', id, '');
     return json({ ok: true });
   }
   const mime = String(b.mime || ''), data = String(b.data_b64 || '');
@@ -1317,6 +1335,7 @@ async function adminImage({ request, env }) {
   await env.DB.prepare('INSERT INTO site_images(id,mime,data_b64,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET mime=excluded.mime,data_b64=excluded.data_b64,updated_at=excluded.updated_at').bind(id, mime, data, Date.now()).run();
   const url = '/api/img?id=' + id;
   if (id.startsWith('book-')) await env.DB.prepare('UPDATE books SET cover=? WHERE product_id=?').bind(url, id.slice(5)).run();
+  await audit(env, request, 'image.upload', typeof b !== 'undefined' && b ? String(b.id || b.key || b.code || b.platform || b.action || '') : '', '');
   return json({ ok: true, url });
 }
 async function serveImage({ env }, url) {
@@ -1382,7 +1401,8 @@ async function adminReviews({ request, env }) {
     if (!Number.isInteger(id) || !map[b.action]) return json({ error: 'Unknown action' }, 400);
     const u = await env.DB.prepare('UPDATE reviews SET status=?,decided_at=? WHERE id=?').bind(map[b.action], Date.now(), id).run();
     if (u.meta.changes === 0) return json({ error: 'Review not found' }, 404);
-    return json({ ok: true });
+    await audit(env, request, 'review.moderate', typeof b !== 'undefined' && b ? String(b.id || b.key || b.code || b.platform || b.action || '') : '', '');
+  return json({ ok: true });
   }
   const rows = (await env.DB.prepare('SELECT r.id,r.name,r.rating,r.body,r.status,r.created_at,r.updated_at,r.decided_at,c.email FROM reviews r JOIN customers c ON c.id=r.customer_id ORDER BY (r.status=\'pending\') DESC, r.updated_at DESC LIMIT 500').all()).results;
   const counts = { pending: 0, approved: 0, rejected: 0, removed: 0 };
@@ -1402,11 +1422,179 @@ async function adminContent({ request, env }) {
     if (!CONTENT_KEYS[key]) return json({ error: 'Unknown content item' }, 400);
     if (!val) await env.DB.prepare('DELETE FROM site_content WHERE key=?').bind(key).run();
     else await env.DB.prepare('INSERT INTO site_content(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at').bind(key, val, Date.now()).run();
-    return json({ ok: true });
+    await audit(env, request, 'content.save', typeof b !== 'undefined' && b ? String(b.id || b.key || b.code || b.platform || b.action || '') : '', '');
+  return json({ ok: true });
   }
   const out = {};
   for (const r of (await env.DB.prepare('SELECT key,value FROM site_content').all()).results) if (CONTENT_KEYS[r.key]) out[r.key] = r.value;
   return json({ content: out, keys: Object.keys(CONTENT_KEYS) });
+}
+
+// ---------- Products: the database is the source of truth; the built-in list above is the safety fallback ----------
+async function productOf(env, id) {
+  if (typeof id !== 'string' || !id || id.length > 120) return null;
+  try {
+    const r = await env.DB.prepare('SELECT title,price_usd,kind,status FROM products WHERE id=?').bind(id).first();
+    if (r) return r.status === 'deleted' ? null : { t: r.title, p: r.price_usd, kind: r.kind, status: r.status };
+  } catch { /* products table not created yet */ }
+  const c = CATALOG[id];
+  return c ? { t: c.t, p: c.p, kind: kindOf(id), status: 'published' } : null;
+}
+async function titlesFor(env, ids) {
+  const out = new Map(), uniq = [...new Set(ids)];
+  for (let i = 0; i < uniq.length; i += 80) {
+    const chunk = uniq.slice(i, i + 80);
+    try { for (const r of (await env.DB.prepare('SELECT id,title FROM products WHERE id IN (' + chunk.map(() => '?').join(',') + ')').bind(...chunk).all()).results) out.set(r.id, r.title); } catch { /* products table not created yet */ }
+  }
+  const map = new Map();
+  uniq.forEach((id) => map.set(id, { t: out.get(id) || CATALOG[id]?.t || id, kind: kindOf(id) }));
+  return map;
+}
+// everything that can be sold or managed: database rows plus built-in products that have no row yet (deleted ones excluded)
+async function allProducts(env) {
+  const list = [], seen = new Set();
+  try { for (const r of (await env.DB.prepare("SELECT id,title,price_usd,kind,status FROM products WHERE status<>'deleted'").all()).results) { list.push({ id: r.id, title: r.title, usd: r.price_usd, status: r.status }); seen.add(r.id); } } catch { /* none yet */ }
+  try { for (const r of (await env.DB.prepare("SELECT id FROM products WHERE status='deleted'").all()).results) seen.add(r.id); } catch { /* none yet */ }
+  for (const [id, p] of Object.entries(CATALOG)) if (!seen.has(id)) list.push({ id, title: p.t, usd: p.p, status: 'published' });
+  return list;
+}
+async function audit(env, request, action, target, detail) {
+  try {
+    await env.DB.prepare('INSERT INTO admin_audit(at,action,target,detail,ip_hash) VALUES(?,?,?,?,?)').bind(Date.now(), String(action).slice(0, 60), String(target || '').slice(0, 120), String(detail || '').slice(0, 300), (await ipHash(request, env)).slice(0, 12)).run();
+    await env.DB.prepare('DELETE FROM admin_audit WHERE id < (SELECT MAX(id) FROM admin_audit) - 5000').run();
+  } catch { /* audit table not created yet */ }
+}
+const slugify = (x) => String(x).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const PRODUCT_STATUS = ['published', 'hidden', 'archived'];
+const okPath = (p) => (/^\/?[A-Za-z0-9._\/-]{1,120}$/.test(p) && !p.includes('..')) || /^\/api\/(img\?id|media\?key)=[A-Za-z0-9._\/-]{3,120}$/.test(p);
+async function soldCount(env, id) {
+  const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE status IN ('paid','pending') AND items LIKE ?").bind('%"' + id + '"%').first();
+  return r ? r.n : 0;
+}
+async function catalogPublic({ env }) {
+  let rows = [];
+  try { rows = (await env.DB.prepare('SELECT id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source FROM products').all()).results; } catch { /* table not created yet */ }
+  const products = rows.filter((r) => r.status === 'published').map((r) => ({ id: r.id, slug: r.slug, t: r.title, d: r.description, p: r.price_usd, k: r.kind, h: r.hub, n: r.niche, img: r.image, alt: r.alt, v: r.video, poster: r.poster, sort: r.sort, src: r.source }));
+  const hidden = rows.filter((r) => r.status !== 'published').map((r) => r.id);
+  return json({ products, hidden }, 200, { 'cache-control': 'public, max-age=30' });
+}
+function productFields(b, existing) {
+  const out = {};
+  if (!existing || 'title' in b) { const t = clean(b.title, 80); if (!/^[\p{L}\p{N} ()&'.,:!?+\/-]{3,80}$/u.test(t)) return { error: 'Title: 3 to 80 letters, numbers or simple punctuation.' }; out.title = t; }
+  if (!existing || 'description' in b) { out.description = clean(b.description, 300); }
+  if (!existing || 'price' in b) { const p = Math.round(Number(b.price) * 100) / 100; if (!isFinite(p) || p < 0.5 || p > 500) return { error: 'Price must be between $0.50 and $500.' }; out.price_usd = p; }
+  if (!existing || 'hub' in b) { const h = HUBBYID.get(String(b.hub)); if (!h) return { error: 'Choose a category from the list.' }; out.hub = h.id; out.niche = h.title; out.hubKind = h.k; }
+  for (const k of ['image', 'poster', 'video']) if (k in b) { const v = clean(b[k], 160); if (v && !okPath(v)) return { error: 'The ' + k + ' address looks wrong.' }; out[k] = v; }
+  if ('alt' in b) out.alt = clean(b.alt, 160);
+  if ('sort' in b) { const n = Math.round(Number(b.sort)); out.sort = isFinite(n) ? Math.max(0, Math.min(9999, n)) : 0; }
+  return { out };
+}
+async function adminProducts({ request, env }, url) {
+  if (request.method === 'GET') {
+    const q = (url.searchParams.get('q') || '').toLowerCase().trim(), st = url.searchParams.get('status') || '', kd = url.searchParams.get('kind') || '', hb = url.searchParams.get('hub') || '';
+    let rows = [];
+    try { rows = (await env.DB.prepare("SELECT id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source,updated_at FROM products WHERE status<>'deleted'").all()).results; } catch { /* none yet */ }
+    const have = new Set(rows.map((r) => r.id));
+    let deleted = new Set();
+    try { deleted = new Set((await env.DB.prepare("SELECT id FROM products WHERE status='deleted'").all()).results.map((r) => r.id)); } catch { /* none yet */ }
+    const notImported = SEED.filter((p) => !have.has(p.id) && !deleted.has(p.id)).length;
+    const sales = new Map();
+    try { for (const o of (await env.DB.prepare("SELECT items FROM orders WHERE status='paid'").all()).results) for (const id of JSON.parse(o.items)) sales.set(id, (sales.get(id) || 0) + 1); } catch { /* none yet */ }
+    let list = rows.map((r) => ({ ...r, sold: sales.get(r.id) || 0 }));
+    const counts = { published: 0, hidden: 0, archived: 0 };
+    list.forEach((r) => { counts[r.status] = (counts[r.status] || 0) + 1; });
+    if (st) list = list.filter((r) => r.status === st);
+    if (kd) list = list.filter((r) => r.kind === kd);
+    if (hb) list = list.filter((r) => r.hub === hb);
+    if (q) list = list.filter((r) => (r.title + ' ' + r.id + ' ' + r.niche).toLowerCase().includes(q));
+    list.sort((a, b) => (a.hub < b.hub ? -1 : a.hub > b.hub ? 1 : a.sort - b.sort || (a.title < b.title ? -1 : 1)));
+    return json({ products: list.slice(0, 400), total: list.length, counts, notImported, hubs: HUBS });
+  }
+  const b = await readJSON(request, 6000);
+  const action = String(b.action || '');
+  if (action === 'import') {
+    let n = 0;
+    const have = new Set(), tomb = new Set();
+    try { for (const r of (await env.DB.prepare('SELECT id,slug FROM products').all()).results) have.add(r.id); } catch { return json({ error: 'The products table is missing. Run schema-stage-b1.sql first.' }, 500); }
+    const now = Date.now();
+    for (const p of SEED) {
+      if (have.has(p.id)) continue;
+      await env.DB.prepare("INSERT OR IGNORE INTO products(id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,'published',?,?,?,?,0,'seed',?,?)").bind(p.id, p.slug, p.t, p.d, p.p, p.k, p.h, p.n, p.img || '', p.alt || '', p.v || '', p.poster || '', now, now).run();
+      n++;
+    }
+    await audit(env, request, 'product.import', '', n + ' products imported');
+    return json({ ok: true, imported: n });
+  }
+  if (action === 'create') {
+    const f = productFields(b, null);
+    if (f.error) return json({ error: f.error }, 400);
+    const kind = b.kind === 'vid' ? 'vid' : b.kind === 'pic' ? 'pic' : null;
+    if (!kind) return json({ error: 'Choose picture prompt or video prompt.' }, 400);
+    if (f.out.hubKind !== kind) return json({ error: 'That category is for ' + (f.out.hubKind === 'vid' ? 'video' : 'picture') + ' prompts.' }, 400);
+    const status = PRODUCT_STATUS.includes(b.status) ? b.status : 'hidden';
+    const base = slugify(f.out.title).slice(0, 40) || 'product', cents = Math.round(f.out.price_usd * 100);
+    let id = base + '-' + kind + '-' + cents, slug = slugify(f.out.title), n = 2;
+    const taken = async (x) => CATALOG[x] || (await env.DB.prepare('SELECT 1 AS x FROM products WHERE id=?').bind(x).first());
+    while (await taken(id)) id = base + '-' + n++ + '-' + kind + '-' + cents;
+    n = 2; const slugBase = slug;
+    const slugTaken = async (x) => SEED.some((p) => p.slug === x) || (await env.DB.prepare('SELECT 1 AS x FROM products WHERE slug=?').bind(x).first());
+    while (await slugTaken(slug)) slug = slugBase + '-' + n++;
+    const now = Date.now();
+    await env.DB.prepare("INSERT INTO products(id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,'admin',?,?)").bind(id, slug, f.out.title, f.out.description || '', f.out.price_usd, kind, f.out.hub, f.out.niche, status, f.out.image || '', f.out.alt || f.out.title, f.out.video || '', f.out.poster || '', f.out.sort || 0, now, now).run();
+    await audit(env, request, 'product.create', id, f.out.title + ' · $' + f.out.price_usd + ' · ' + status);
+    return json({ ok: true, id, slug });
+  }
+  const id = String(b.id || '');
+  const row = await env.DB.prepare('SELECT * FROM products WHERE id=?').bind(id).first();
+  if (!row || row.status === 'deleted') return json({ error: 'Product not found. If it came from the original list, press "Import current products" first.' }, 404);
+  if (action === 'update') {
+    const f = productFields(b, row);
+    if (f.error) return json({ error: f.error }, 400);
+    if (f.out.hubKind && f.out.hubKind !== row.kind) return json({ error: 'That category is for ' + (f.out.hubKind === 'vid' ? 'video' : 'picture') + ' prompts.' }, 400);
+    const o = f.out, cols = [], vals = [];
+    for (const [col, val] of [['title', o.title], ['description', o.description], ['price_usd', o.price_usd], ['hub', o.hub], ['niche', o.niche], ['image', o.image], ['alt', o.alt], ['video', o.video], ['poster', o.poster], ['sort', o.sort]]) if (val !== undefined) { cols.push(col + '=?'); vals.push(val); }
+    if (!cols.length) return json({ ok: true });
+    cols.push('updated_at=?'); vals.push(Date.now());
+    await env.DB.prepare('UPDATE products SET ' + cols.join(',') + ' WHERE id=?').bind(...vals, id).run();
+    const changes = [];
+    if (o.price_usd !== undefined && o.price_usd !== row.price_usd) changes.push('price $' + row.price_usd + ' to $' + o.price_usd);
+    if (o.title !== undefined && o.title !== row.title) changes.push('title');
+    if (o.hub !== undefined && o.hub !== row.hub) changes.push('category');
+    await audit(env, request, 'product.update', id, changes.join(', ') || 'details');
+    return json({ ok: true });
+  }
+  if (action === 'status') {
+    if (!PRODUCT_STATUS.includes(b.status)) return json({ error: 'Unknown status' }, 400);
+    await env.DB.prepare('UPDATE products SET status=?,updated_at=? WHERE id=?').bind(b.status, Date.now(), id).run();
+    await audit(env, request, 'product.' + b.status, id, row.status + ' to ' + b.status);
+    return json({ ok: true });
+  }
+  if (action === 'delete') {
+    const sold = await soldCount(env, id);
+    if (sold > 0) return json({ error: 'This product has been bought ' + sold + ' time' + (sold === 1 ? '' : 's') + ', so it cannot be deleted. Archive it instead: previous buyers keep their Vault access and purchase history.', sold }, 409);
+    await env.DB.prepare('DELETE FROM prompts WHERE product_id=?').bind(id).run();
+    await env.DB.prepare('DELETE FROM prompt_variants WHERE product_id=?').bind(id).run();
+    if (row.source === 'seed' || CATALOG[id]) await env.DB.prepare("UPDATE products SET status='deleted',updated_at=? WHERE id=?").bind(Date.now(), id).run();
+    else await env.DB.prepare('DELETE FROM products WHERE id=?').bind(id).run();
+    await audit(env, request, 'product.delete', id, row.title);
+    return json({ ok: true });
+  }
+  return json({ error: 'Unknown action' }, 400);
+}
+async function adminProductInfo({ env }, url) {
+  const id = url.searchParams.get('id') || '';
+  const row = await env.DB.prepare("SELECT id,slug,title,description,price_usd,kind,hub,niche,status FROM products WHERE id=? AND status<>'deleted'").bind(id).first();
+  if (!row) return json({ error: 'Product not found' }, 404);
+  const pr = await env.DB.prepare('SELECT content FROM prompts WHERE product_id=?').bind(id).first();
+  const vars = (await env.DB.prepare('SELECT platform,label,content FROM prompt_variants WHERE product_id=?').bind(id).all()).results;
+  return json({ ...row, link: 'https://ibjstudio.com/p/' + row.slug, prompt: pr ? pr.content : '', versions: vars });
+}
+async function adminAudit({ env }, url) {
+  const q = (url.searchParams.get('q') || '').toLowerCase().trim();
+  let rows = [];
+  try { rows = (await env.DB.prepare('SELECT at,action,target,detail,ip_hash FROM admin_audit ORDER BY id DESC LIMIT 400').all()).results; } catch { /* table not created yet */ }
+  if (q) rows = rows.filter((r) => (r.action + ' ' + r.target + ' ' + r.detail).toLowerCase().includes(q));
+  return json({ entries: rows.slice(0, 300) });
 }
 
 // ---------- Router ----------
@@ -1430,6 +1618,7 @@ export async function onRequest(ctx) {
     if (path === '/api/chat/start' && m === 'POST') return await chatStart(ctx);
     if (path === '/api/chat/send' && m === 'POST') return await chatSend(ctx);
     if (path === '/api/chat/messages' && m === 'GET') return await chatMessages(ctx, url);
+    if (path === '/api/catalog' && m === 'GET') return await catalogPublic(ctx);
     if (path === '/api/reviews' && m === 'GET') return await reviewsPublic(ctx);
     if (path === '/api/review/mine' && m === 'GET') return await reviewMine(ctx);
     if (path === '/api/review' && m === 'POST') return await reviewSave(ctx);
@@ -1462,6 +1651,9 @@ export async function onRequest(ctx) {
       if (path === '/api/admin/prompts' && (m === 'GET' || m === 'POST')) return await adminPrompts(ctx, url);
       if (path === '/api/admin/orders' && m === 'GET') return await adminOrders(ctx);
       if (path === '/api/admin/cards' && (m === 'GET' || m === 'POST')) return await adminCards(ctx);
+      if (path === '/api/admin/products' && (m === 'GET' || m === 'POST')) return await adminProducts(ctx, url);
+      if (path === '/api/admin/product-info' && m === 'GET') return await adminProductInfo(ctx, url);
+      if (path === '/api/admin/audit' && m === 'GET') return await adminAudit(ctx, url);
       if (path === '/api/admin/reviews' && (m === 'GET' || m === 'POST')) return await adminReviews(ctx);
       if (path === '/api/admin/content' && (m === 'GET' || m === 'POST')) return await adminContent(ctx);
       if (path === '/api/admin/security' && m === 'GET') return await adminSecurity(ctx);
