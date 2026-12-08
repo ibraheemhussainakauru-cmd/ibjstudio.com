@@ -868,7 +868,7 @@ async function adminRestore({ request, env }) {
     if ((await productOf(env, p.product_id)) && typeof p.content === 'string' && p.content.length <= 20000) { await env.DB.prepare('INSERT INTO prompts(product_id,content,updated_at) VALUES(?,?,?) ON CONFLICT(product_id) DO UPDATE SET content=excluded.content,updated_at=excluded.updated_at').bind(p.product_id, p.content, Date.now()).run(); n.prompts++; } else n.skipped++;
   }
   for (const v of Array.isArray(d.prompt_variants) ? d.prompt_variants : []) {
-    if ((await productOf(env, v.product_id)) && !isBook(v.product_id) && /^[a-z0-9-]{2,30}$/.test(String(v.platform)) && typeof v.content === 'string' && v.content.length > 0 && v.content.length <= 20000) { await env.DB.prepare('INSERT INTO prompt_variants(product_id,platform,label,content,instructions,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(product_id,platform) DO UPDATE SET label=excluded.label,content=excluded.content,instructions=excluded.instructions,updated_at=excluded.updated_at').bind(v.product_id, v.platform, clean(v.label, 60), v.content, clean(v.instructions, 1000), Date.now()).run(); n.ai_versions++; } else n.skipped++;
+    if ((await productOf(env, v.product_id)) && kindOf(v.product_id) === 'image' && v.platform !== 'midjourney' && /^[a-z0-9-]{2,30}$/.test(String(v.platform)) && typeof v.content === 'string' && v.content.length > 0 && v.content.length <= 20000) { await env.DB.prepare('INSERT INTO prompt_variants(product_id,platform,label,content,instructions,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(product_id,platform) DO UPDATE SET label=excluded.label,content=excluded.content,instructions=excluded.instructions,updated_at=excluded.updated_at').bind(v.product_id, v.platform, clean(v.label, 60), v.content, clean(v.instructions, 1000), Date.now()).run(); n.ai_versions++; } else n.skipped++;
   }
   for (const k of Array.isArray(d.books) ? d.books : []) {
     if ((await productOf(env, k.product_id)) && isBook(k.product_id) && clean(k.title, 200) && typeof (k.body ?? '') === 'string' && String(k.body ?? '').length <= 900000 && (k.pdf_b64 == null || k.pdf_b64 === '' || isB64(k.pdf_b64, 1900000))) { await env.DB.prepare('INSERT INTO books(product_id,title,author,blurb,cover,body,pdf_b64,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(product_id) DO UPDATE SET title=excluded.title,author=excluded.author,blurb=excluded.blurb,cover=excluded.cover,body=excluded.body,pdf_b64=excluded.pdf_b64,updated_at=excluded.updated_at').bind(k.product_id, clean(k.title, 200), clean(k.author, 120), clean(k.blurb, 3000), clean(k.cover, 200), String(k.body ?? ''), k.pdf_b64 || null, Date.now()).run(); n.books++; } else n.skipped++;
@@ -960,17 +960,17 @@ async function adminOrders({ env }) {
 // ---------- Vault: customer accounts by email link ----------
 const VCOOKIE = 'ibj_vault';
 const isBook = (id) => /-(pdf|book)-\d+$/.test(id);
-const kindOf = (id) => (isBook(id) ? 'book' : /-vid-\d+$/.test(id) ? 'video' : /-story-\d+$/.test(id) ? 'story' : 'image');
+const kindOf = (id) => (isBook(id) ? 'book' : /-vid-\d+$/.test(id) ? 'video' : /-story-\d+$/.test(id) ? 'story' : /-pack-\d+$/.test(id) ? 'pack' : 'image');
 // Platforms offered for each kind of prompt. Add more here later; custom ones saved in admin also appear.
 const PLATFORMS = {
-  image: [['chatgpt', 'ChatGPT'], ['gemini', 'Google Gemini'], ['midjourney', 'Midjourney'], ['other', 'Other image tools']],
-  video: [['flow', 'Google Flow'], ['other', 'Other video tools']],
-  story: [['chatgpt', 'ChatGPT'], ['gemini', 'Google Gemini'], ['other', 'Other writing tools']],
+  image: [['chatgpt', 'ChatGPT'], ['gemini', 'Google Gemini'], ['other', 'Other image tools']],
+  video: [],
+  story: [],
+  pack: [],
 };
 const HOWTO = {
   chatgpt: 'Open ChatGPT, start a new chat, paste the prompt and send it. If you want changes, ask for one adjustment at a time.',
   gemini: 'Open Google Gemini, start a new chat, paste the prompt and send it. Ask for small changes one at a time.',
-  midjourney: 'Paste the prompt into the Midjourney prompt box (on the website, or after typing /imagine in Discord) and submit. Keep any settings that start with -- at the end.',
   flow: 'Open Google Flow, start a new project, choose video generation, paste the prompt and generate. Short clips usually look best.',
   other: 'Open your AI tool, paste the prompt and generate. If the result is not right, change one detail at a time.',
 };
@@ -1064,7 +1064,7 @@ async function vaultMe({ request, env }) {
     creator = { approved: !!cr && cr.status === 'approved' };
     if (prompts.length) {
       const ids = prompts.map((p) => p.id);
-      const rows = (await env.DB.prepare('SELECT product_id,COUNT(*) AS n FROM prompt_variants WHERE product_id IN (' + ids.map(() => '?').join(',') + ') GROUP BY product_id').bind(...ids).all()).results;
+      const rows = (await env.DB.prepare('SELECT product_id,COUNT(*) AS n FROM prompt_variants WHERE platform<>\'midjourney\' AND product_id IN (' + ids.map(() => '?').join(',') + ') GROUP BY product_id').bind(...ids).all()).results;
       const m = new Map(rows.map((r) => [r.product_id, r.n]));
       prompts.forEach((p) => { p.ai = m.get(p.id) || 0; });
     }
@@ -1082,8 +1082,8 @@ async function vaultPrompt({ request, env }, url) {
   const orig = await env.DB.prepare('SELECT content FROM prompts WHERE product_id=?').bind(id).first();
   const vars = (await env.DB.prepare('SELECT platform,label,content,instructions FROM prompt_variants WHERE product_id=?').bind(id).all()).results;
   const have = new Map(vars.map((v) => [v.platform, v]));
-  const platforms = (PLATFORMS[kind] || PLATFORMS.image).map(([slug, label]) => ({ slug, label, ready: have.has(slug) }));
-  for (const v of vars) if (!platforms.some((p) => p.slug === v.platform)) platforms.push({ slug: v.platform, label: v.label || v.platform, ready: true });
+  const platforms = (PLATFORMS[kind] || []).map(([slug, label]) => ({ slug, label, ready: have.has(slug) }));
+  for (const v of vars) if (kind === 'image' && v.platform !== 'midjourney' && !platforms.some((p) => p.slug === v.platform)) platforms.push({ slug: v.platform, label: v.label || v.platform, ready: true });
   const sel = url.searchParams.get('platform');
   let adapted = null, instructions = null, label = null;
   const chosen = sel && platforms.find((p) => p.slug === sel);
@@ -1115,11 +1115,13 @@ async function adminVariants({ request, env }, url) {
   if (request.method === 'GET') {
     const id = url.searchParams.get('id');
     if (!(await productOf(env, id))) return json({ error: 'Unknown product' }, 404);
-    return json({ id, kind: kindOf(id), standard: PLATFORMS[kindOf(id)] || [], variants: (await env.DB.prepare('SELECT platform,label,content,instructions FROM prompt_variants WHERE product_id=?').bind(id).all()).results });
+    return json({ id, kind: kindOf(id), standard: PLATFORMS[kindOf(id)] || [], variants: kindOf(id) !== 'image' ? [] : (await env.DB.prepare('SELECT platform,label,content,instructions FROM prompt_variants WHERE product_id=?').bind(id).all()).results.filter((v) => v.platform !== 'midjourney') });
   }
   const b = await readJSON(request, 60000);
   const platform = clean(b.platform, 30).toLowerCase();
   if (!(await productOf(env, b.id)) || isBook(b.id)) return json({ error: 'Unknown product' }, 404);
+  if (kindOf(b.id) !== 'image') return json({ error: 'AI versions are only for picture prompts. Video prompts and stories are delivered as one original prompt.' }, 400);
+  if (platform === 'midjourney') return json({ error: 'That platform is no longer supported.' }, 400);
   if (!/^[a-z0-9-]{2,30}$/.test(platform)) return json({ error: 'Platform name: letters, numbers and dashes only.' }, 400);
   const content = clean(b.content, 20000);
   if (!content) await env.DB.prepare('DELETE FROM prompt_variants WHERE product_id=? AND platform=?').bind(b.id, platform).run();
