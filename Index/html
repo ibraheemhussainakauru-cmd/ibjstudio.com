@@ -308,23 +308,23 @@ footer{padding-bottom:6.5rem}
 <link rel="icon" type="image/png" href="/favicon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style id="about-css">
-#about .eyebrow{font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin:0 0 1rem}
-#about .about-top{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:3rem;align-items:start}
-#about .about-photo{margin:0}
-#about .about-photo img{width:100%;height:auto;border:1px solid var(--gold);padding:.6rem;background:var(--panel);border-radius:4px}
-#about .about-cap{margin:.9rem 0 0;font-size:.85rem;color:var(--mute);line-height:1.4}
+#about .about-top{display:grid;grid-template-columns:minmax(200px,320px) 1fr;gap:2.4rem;align-items:start;margin-top:1.2rem}
+#about .about-photo img{width:100%;height:auto;border:1px solid var(--gold);padding:.5rem;background:var(--panel);border-radius:4px;display:block}
+#about .about-cap{margin:.8rem 0 0;font-size:.85rem;color:var(--mute);line-height:1.4}
 #about .about-cap b{display:block;font-family:Fraunces,Georgia,serif;font-weight:400;font-size:1.05rem;color:var(--ink)}
-#about .about-text p{max-width:62ch}
-#about .about-block{margin-top:3rem}
-#about .about-block h3{font-size:1.25rem;margin-bottom:.8rem}
-#about .about-grid3{margin-top:3rem;display:grid;gap:1.6rem;grid-template-columns:repeat(3,1fr)}
-#about .about-grid3 .note h3{margin-bottom:.6rem}
-#about .about-close{margin-top:3rem;padding-top:1.6rem;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:center;justify-content:space-between}
-#about .about-close p{margin:0}
-#about .about-closing{font-family:Fraunces,Georgia,serif;font-size:1.2rem;font-weight:300;color:var(--ink)}
+#about p.muted{font-size:.92rem;line-height:1.8;margin:0 0 1rem;max-width:64ch}
+#about .about-slogan{font-family:Fraunces,Georgia,serif;font-weight:300;font-size:clamp(1.3rem,3.4vw,1.9rem);line-height:1.25;color:var(--ink);margin:.4rem 0 0}
+#about .about-slogan em{color:var(--gold)}
+#about .about-block{margin-top:2.2rem}
+#about .about-block h3{font-size:1.15rem;margin:0 0 .7rem;color:var(--ink)}
+#about .about-grid3{margin-top:2.2rem;display:grid;gap:1.2rem;grid-template-columns:repeat(3,1fr)}
+#about .about-grid3 .note h3{font-size:1rem;margin:0 0 .5rem;color:var(--ink)}
+#about .about-grid3 .note p{margin:0}
+#about .about-close{margin-top:2.2rem;padding-top:1.4rem;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:center;justify-content:space-between}
+#about .about-closing{font-family:Fraunces,Georgia,serif;font-size:1.15rem;font-weight:300;color:var(--ink);margin:0}
 @media(max-width:820px){
-#about .about-top{grid-template-columns:1fr;gap:1.8rem}
-#about .about-photo{max-width:300px}
+#about .about-top{grid-template-columns:1fr;gap:1.4rem}
+#about .about-photo{max-width:260px}
 #about .about-grid3{grid-template-columns:1fr}
 }
 </style>
@@ -432,45 +432,6 @@ footer{padding-bottom:6.5rem}
     <details><summary>Will this make me sales?</summary><p class="muted">We can’t promise sales or revenue. We make strong creative work that helps you show up well.</p></details>
   </section>
 
-  <section id="about" aria-labelledby="about-title">
-    <p class="eyebrow">About IBJSTUDIO</p>
-    <div class="head">
-      <h2 id="about-title">Where Intelligence <em>Meets</em> Imagination.</h2>
-    </div>
-
-    <div class="about-top">
-      <div class="about-photo">
-        <img src="founder.jpg" width="900" height="883" loading="lazy" alt="Hussaina Kauru Tanimu, Founder and CEO of IBJSTUDIO">
-        <p class="about-cap"><b>Hussaina Kauru Tanimu</b>Founder &amp; CEO, IBJSTUDIO</p>
-      </div>
-
-      <div class="about-text">
-        <p class="muted">IBJSTUDIO is an independent digital creative studio, founded and funded by Hussaina Kauru Tanimu, built on a simple belief: that great ideas deserve great execution, and that artificial intelligence, guided by real creative judgment, can make that possible for anyone.</p>
-        <p class="muted">The name carries a quiet personal meaning. IBJ comes from the initials of my parents, Ibrahim and Juwaira. It reminds me that what lasts is built with care, patience and purpose, and those values shape every decision we make.</p>
-        <p class="muted">We create at the point where imagination meets technology. Our work includes carefully crafted AI prompts, creative resources, video concepts, storytelling tools and complete digital publications. Each one is designed to do something real: to help creators, entrepreneurs and ambitious individuals move faster, think bigger and turn ideas into work they are proud to put their name on.</p>
-        <p class="muted">Quality is not a feature here. It is the standard. As Founder and CEO, I stay closely involved in what we make and how our customers are treated, because a brand worth trusting is one that someone is personally accountable for.</p>
-        <p class="muted">We are not simply building a catalogue of products. We are building a creative destination, and a community of people who believe that technology should expand what is possible, not replace what is human.</p>
-      </div>
-    </div>
-
-    <div class="about-block">
-      <h3>The IBJers Community</h3>
-      <p class="muted">At the heart of IBJSTUDIO is our community of IBJers: creators, entrepreneurs and curious minds who believe creativity should open doors. Every IBJer receives a permanent IBJer ID and a membership that grows with them.</p>
-      <p class="muted">But a community should do more than belong. It should earn. IBJers can earn through referral rewards when they introduce others to the studio, and through their own products offered on the IBJSTUDIO platform. We are building a place where creative talent is not only admired, but rewarded.</p>
-    </div>
-
-    <div class="about-grid3">
-      <div class="note"><h3>Our Mission</h3><p class="muted">To open a real path for creative minds to earn from their imagination, by giving them the tools, the platform and the community to create, publish and grow.</p></div>
-      <div class="note"><h3>Our Vision</h3><p class="muted">To become a globally respected home for AI-powered creativity, a place where creators and forward-thinking people come to create, explore and achieve more, and where talent is rewarded.</p></div>
-      <div class="note"><h3>Our Commitment</h3><p class="muted">Quality without compromise. Creativity without limits. Every experience designed with purpose. To our community, we promise fair rewards, honest dealings, and a platform that grows as its members grow.</p></div>
-    </div>
-
-    <div class="about-close">
-      <p class="about-closing">IBJSTUDIO. Where Intelligence Meets Imagination.</p>
-      <a class="btn" href="#shop">Explore the collection</a>
-    </div>
-  </section>
-
   <section id="contact">
     <div class="head"><h2>Let’s talk business.</h2><p class="muted">Tell us what you do. We’ll show you where AI can help, and what it would cost.</p></div>
     <div class="row" style="margin-top:0">
@@ -500,6 +461,36 @@ footer{padding-bottom:6.5rem}
         <li><span>Reusable prompt workflow pack</span><i></i><b>$30 to $50</b></li>
         <li><span>Hands-on setup help</span><i></i><b>from $60</b></li>
       </ul><div class="note" style="margin-top:2rem"><p>Large brand or a bigger vision? Ask for a custom quote. We price it around your goals before you pay anything.</p></div><div class="row"><a class="btn" href="https://api.whatsapp.com/send?phone=2349026915027&text=I%20would%20like%20a%20quote%20for%3A%20AI%20for%20your%20business" target="_blank" rel="noopener">Get a quote</a></div></section><section class="niche" id="product"><a class="back" id="pback" href="#n-shop">Back</a><div id="pbody"></div></section></div>
+<details id="about" class="legal"><summary>About IBJSTUDIO</summary>
+<p class="about-slogan">Where Intelligence <em>Meets</em> Imagination.</p>
+<div class="about-top">
+  <div class="about-photo">
+    <img src="founder.jpg" width="900" height="883" loading="lazy" alt="Hussaina Kauru Tanimu, Founder and CEO of IBJSTUDIO">
+    <p class="about-cap"><b>Hussaina Kauru Tanimu</b>Founder &amp; CEO, IBJSTUDIO</p>
+  </div>
+  <div class="about-text">
+    <p class="muted">IBJSTUDIO is an independent digital creative studio, founded and funded by Hussaina Kauru Tanimu, built on a simple belief: that great ideas deserve great execution, and that artificial intelligence, guided by real creative judgment, can make that possible for anyone.</p>
+    <p class="muted">The name carries a quiet personal meaning. IBJ comes from the initials of my parents, Ibrahim and Juwaira. It reminds me that what lasts is built with care, patience and purpose, and those values shape every decision we make.</p>
+    <p class="muted">We create at the point where imagination meets technology. Our work includes carefully crafted AI prompts, creative resources, video concepts, storytelling tools and complete digital publications. Each one is designed to do something real: to help creators, entrepreneurs and ambitious individuals move faster, think bigger and turn ideas into work they are proud to put their name on.</p>
+    <p class="muted">Quality is not a feature here. It is the standard. As Founder and CEO, I stay closely involved in what we make and how our customers are treated, because a brand worth trusting is one that someone is personally accountable for.</p>
+    <p class="muted">We are not simply building a catalogue of products. We are building a creative destination, and a community of people who believe that technology should expand what is possible, not replace what is human.</p>
+  </div>
+</div>
+<div class="about-block">
+  <h3>The IBJers Community</h3>
+  <p class="muted">At the heart of IBJSTUDIO is our community of IBJers: creators, entrepreneurs and curious minds who believe creativity should open doors. Every IBJer receives a permanent IBJer ID and a membership that grows with them.</p>
+  <p class="muted">But a community should do more than belong. It should earn. IBJers can earn through referral rewards when they introduce others to the studio, and through their own products offered on the IBJSTUDIO platform. We are building a place where creative talent is not only admired, but rewarded.</p>
+</div>
+<div class="about-grid3">
+  <div class="note"><h3>Our Mission</h3><p class="muted">To open a real path for creative minds to earn from their imagination, by giving them the tools, the platform and the community to create, publish and grow.</p></div>
+  <div class="note"><h3>Our Vision</h3><p class="muted">To become a globally respected home for AI-powered creativity, a place where creators and forward-thinking people come to create, explore and achieve more, and where talent is rewarded.</p></div>
+  <div class="note"><h3>Our Commitment</h3><p class="muted">Quality without compromise. Creativity without limits. Every experience designed with purpose. To our community, we promise fair rewards, honest dealings, and a platform that grows as its members grow.</p></div>
+</div>
+<div class="about-close">
+  <p class="about-closing">IBJSTUDIO. Where Intelligence Meets Imagination.</p>
+  <a class="btn" href="#shop">Explore the collection</a>
+</div>
+</details>
 <details id="terms" class="legal"><summary>Terms of Service and refunds</summary><p class="muted">Last updated: October 2026. By ordering from IBJSTUDIO you agree to these terms.</p>
 <h3>Our work</h3><p class="muted">We create AI-assisted films, adverts, images, campaigns, prompts and stories. We agree the scope and price with you in writing (WhatsApp or email) before work begins.</p>
 <h3>Payment</h3><p class="muted">Orders under $50 are paid in full before work starts. Larger orders need a 50% deposit, with the balance due before the final files are released. Prices may change for new orders.</p>
@@ -535,7 +526,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')close()})})(
 </script>
 <script>
 (function(){function o(){var e=location.hash&&document.querySelector(location.hash);if(e&&e.tagName==='DETAILS'){e.open=true;e.scrollIntoView()}}
-addEventListener('hashchange',o);document.querySelectorAll('a[href="#terms"],a[href="#privacy"]').forEach(function(a){a.addEventListener('click',function(){var e=document.querySelector(a.getAttribute('href'));if(e){e.open=true}})});o()})();
+addEventListener('hashchange',o);document.querySelectorAll('a[href="#terms"],a[href="#privacy"],a[href="#about"]').forEach(function(a){a.addEventListener('click',function(){var e=document.querySelector(a.getAttribute('href'));if(e){e.open=true}})});o()})();
 </script>
 <script>
 (function(){var K=["What we do", "Shop", "Explore", "Promo videos, adverts and short films", "Image sets and AI visuals", "Business launches, marketing and promotion", "AI for your business", "Picture prompts", "Video prompts", "Story Vault", "Recent work", "Book a free chat", "Where Intelligence Meets Imagination.", "AI films, ads and campaigns for your business", "Prompts for pictures and video, ready to copy", "Stories ready to film, or a full movie made for you", "Book a free chat about your business", "See what we make", "I need something made", "I want prompts or stories", "Services and prices", "Films and adverts", "Images", "Prompt Shop", "How it works", "FAQs", "Let’s talk business.", "Free chat", "Prompts from $2.99", "Transforming ideas into extraordinary digital experiences through artificial intelligence, creative storytelling, and innovative technology.", "Films, ads, campaigns and prompts for businesses of every size. Whatever your business, AI can help. We show you how.", "You don’t need a film crew or a big budget.", "AI Creativity. Digital Innovation. Limitless Possibilities.", "Recent Pictures", "Recent Videos", "I Want This Made for Me", "Leave a Review", "Check Our Reviews"],T={"fr": ["Ce que nous faisons", "Boutique", "Explorer", "Vidéos promo, publicités et courts métrages", "Séries d’images et visuels IA", "Lancements, marketing et promotion", "L’IA pour votre entreprise", "Prompts d’images", "Prompts vidéo", "Coffre d’histoires", "Réalisations récentes", "Réserver un échange gratuit", "Là où l’intelligence rencontre l’imagination.", "Films, publicités et campagnes IA pour votre entreprise", "Prompts d’images et de vidéos, prêts à copier", "Des histoires prêtes à filmer, ou un film complet réalisé pour vous", "Réservez un échange gratuit sur votre entreprise", "Voir nos réalisations", "J’ai besoin de créer quelque chose", "Je veux des prompts ou des histoires", "Services et tarifs", "Films et publicités", "Images", "Boutique de prompts", "Comment ça marche", "FAQ", "Parlons de votre entreprise.", "Échange gratuit", "Prompts à partir de $2.99", "Transformer des idées en expériences numériques extraordinaires grâce à l’intelligence artificielle, à la narration créative et à la technologie innovante.", "Films, publicités, campagnes et prompts pour les entreprises de toutes tailles. Quelle que soit votre activité, l’IA peut vous aider. Nous vous montrons comment.", "Pas besoin d’équipe de tournage ni de gros budget.", "Créativité IA. Innovation numérique. Possibilités illimitées.", "Images récentes", "Vidéos récentes", "Je veux quelque chose de similaire", "Laisser un avis", "Voir nos avis"], "ar": ["ما نقدمه", "المتجر", "استكشف", "فيديوهات ترويجية وإعلانات وأفلام قصيرة", "مجموعات صور وصور بالذكاء الاصطناعي", "إطلاق الأعمال والتسويق والترويج", "الذكاء الاصطناعي لعملك", "أوامر الصور", "أوامر الفيديو", "خزانة القصص", "أحدث الأعمال", "احجز محادثة مجانية", "حيث يلتقي الذكاء بالخيال.", "أفلام وإعلانات وحملات بالذكاء الاصطناعي لعملك", "أوامر للصور والفيديو جاهزة للنسخ", "قصص جاهزة للتصوير، أو فيلم كامل يُصنع لك", "احجز محادثة مجانية عن عملك", "شاهد أعمالنا", "أحتاج إلى تنفيذ عمل", "أريد أوامر أو قصصًا", "الخدمات والأسعار", "الأفلام والإعلانات", "الصور", "متجر الأوامر", "كيف نعمل", "الأسئلة الشائعة", "لنتحدث عن عملك.", "محادثة مجانية", "أوامر تبدأ من $2.99", "نحوّل الأفكار إلى تجارب رقمية استثنائية عبر الذكاء الاصطناعي والسرد الإبداعي والتقنيات المبتكرة.", "أفلام وإعلانات وحملات وأوامر للأعمال بجميع أحجامها. مهما كان عملك، يمكن للذكاء الاصطناعي مساعدتك. نحن نريك كيف.", "لا تحتاج إلى طاقم تصوير أو ميزانية كبيرة.", "إبداع بالذكاء الاصطناعي. ابتكار رقمي. إمكانات بلا حدود.", "أحدث الصور", "أحدث الفيديوهات", "أريد شيئًا مشابهًا لهذا", "اترك تقييمًا", "اطّلع على التقييمات"], "ha": ["Abin da muke yi", "Kasuwa", "Bincika", "Bidiyon talla, tallace-tallace da gajerun fina-finai", "Rukunin hotuna da hotunan AI", "Kaddamar da kasuwanci, tallace-tallace da talla", "AI don kasuwancinku", "Umarnin hotuna", "Umarnin bidiyo", "Taskar Labarai", "Ayyukanmu na kwanan nan", "Yi mana magana kyauta", "Inda Basira ke haɗuwa da Ƙirƙira.", "Fina-finai, talla da kamfen na AI don kasuwancinku", "Umarnin hotuna da bidiyo, a shirye don kwafi", "Labaran da aka shirya don yin fim, ko cikakken fim da aka yi muku", "Yi mana magana kyauta game da kasuwancinku", "Duba abin da muke yi", "Ina buƙatar a yi mini wani abu", "Ina son umarni ko labarai", "Ayyuka da farashi", "Fina-finai da talla", "Hotuna", "Shagon Umarni", "Yadda yake aiki", "Tambayoyi", "Mu yi magana kan kasuwancinku.", "Magana kyauta", "Umarni daga $2.99", "Muna mayar da tunani zuwa abubuwan dijital masu ban mamaki ta hanyar fasahar wucin gadi, ba da labari mai ƙirƙira da sabuwar fasaha.", "Fina-finai, talla, kamfen da umarni ga kasuwanci na kowane girma. Duk kasuwancinku, AI na iya taimakawa. Za mu nuna muku yadda.", "Ba kwa buƙatar ƙungiyar yin fim ko kuɗi mai yawa.", "Ƙirƙirar AI. Sabon dijital. Dama marar iyaka.", "Hotunan kwanan nan", "Bidiyoyin kwanan nan", "Ina son a yi mini irin wannan", "Rubuta sharhi", "Duba sharhinmu"], "yo": ["Ohun tí a ń ṣe", "Ọjà", "Ṣàwárí", "Fídíò ìpolówó, ìpolówó àti fíìmù kékeré", "Àkójọ àwòrán àti àwòrán AI", "Ìbẹ̀rẹ̀ iṣẹ́ òwò, títà àti ìpolówó", "AI fún iṣẹ́ òwò rẹ", "Àṣẹ àwòrán", "Àṣẹ fídíò", "Ilé ìtàn", "Iṣẹ́ wa láìpẹ́", "Ṣe ìpàdé ọ̀fẹ́", "Níbi tí ọgbọ́n ti pàdé ìrònú.", "Fíìmù, ìpolówó àti ìpolongo AI fún iṣẹ́ òwò rẹ", "Àṣẹ fún àwòrán àti fídíò, tó ṣetán láti dà kọ", "Àwọn ìtàn tó ṣetán fún fíìmù, tàbí fíìmù kíkún tí a ṣe fún ọ", "Ṣe ìpàdé ọ̀fẹ́ nípa iṣẹ́ òwò rẹ", "Wo ohun tí a ṣe", "Mo nílò kí a ṣe nǹkan kan", "Mo fẹ́ àṣẹ tàbí ìtàn", "Àwọn iṣẹ́ àti iye owó", "Fíìmù àti ìpolówó", "Àwòrán", "Ilé ìtajà àṣẹ", "Bí ó ṣe ń ṣiṣẹ́", "Àwọn ìbéèrè", "Ẹ jẹ́ ká sọ̀rọ̀ nípa iṣẹ́ òwò rẹ.", "Ìpàdé ọ̀fẹ́", "Àṣẹ láti $2.99", "A ń sọ èrò di ìrírí oní-nọ́ńbà tó yani lẹ́nu nípasẹ̀ ọgbọ́n àtọwọ́dá, ìtàn àtinúdá àti ìmọ̀ ẹ̀rọ tuntun.", "Fíìmù, ìpolówó, ìpolongo àti àṣẹ fún iṣẹ́ òwò ní gbogbo ìwọ̀n. Ohunkóhun tí iṣẹ́ òwò rẹ jẹ́, AI lè ràn ọ́ lọ́wọ́. A ó fi bí ó ṣe lè rí hàn ọ́.", "O kò nílò àwọn atúmọ̀ fíìmù tàbí owó púpọ̀.", "Àtinúdá AI. Ìmúdàgbàsókè oní-nọ́ńbà. Àǹfààní tí kò ní ààlà.", "Àwòrán àìpẹ́", "Fídíò àìpẹ́", "Mo fẹ́ kí a ṣe irú èyí fún mi", "Fi àtúnyẹ̀wò sílẹ̀", "Wo àwọn àtúnyẹ̀wò wa"], "zh": ["我们的服务", "商店", "探索", "宣传视频、广告和短片", "图片套装与AI视觉", "业务发布、营销与推广", "为您的业务提供AI", "图片提示词", "视频提示词", "故事库", "近期作品", "预约免费咨询", "智慧与想象相遇之处。", "为您的业务打造AI电影、广告和营销活动", "图片和视频提示词，可直接复制", "可直接拍摄的故事，或为您制作完整电影", "预约免费咨询您的业务", "查看我们的作品", "我需要定制内容", "我想要提示词或故事", "服务与价格", "影片与广告", "图片", "提示词商店", "工作流程", "常见问题", "聊聊您的业务。", "免费咨询", "提示词 $2.99 起", "通过人工智能、创意叙事和创新技术，将创意转化为非凡的数字体验。", "为各种规模的企业提供影片、广告、营销活动和提示词。无论您从事什么业务，AI都能帮到您。我们教您怎么做。", "您不需要摄制团队或大预算。", "AI创意。数字创新。无限可能。", "近期图片", "近期视频", "我想定制类似作品", "撰写评价", "查看评价"]},S=new WeakMap(),sel=document.getElementById('lang');
