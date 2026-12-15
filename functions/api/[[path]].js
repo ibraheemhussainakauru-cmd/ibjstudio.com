@@ -843,6 +843,8 @@ async function adminBackup({ env }, url) {
     prompt_variants: await rowsOf(env, 'SELECT product_id,platform,label,content,instructions FROM prompt_variants'),
     books: await rowsOf(env, 'SELECT product_id,title,author,blurb,cover,body,pdf_b64 FROM books'),
     site_images: await rowsOf(env, 'SELECT id,mime,data_b64 FROM site_images'),
+    media: await rowsOf(env, 'SELECT id,kind,mime,orig_mode,orig_key,bytes,label,created_at FROM media'),
+    watermark_settings: await getSetting(env, 'watermark_settings', WM_DEFAULT),
     card_templates: await rowsOf(env, 'SELECT level,kind,image_path,layout,active FROM card_templates') };
   else if (what === 'data') data = { format: 'ibjstudio-data-backup', version: 1, created: new Date().toISOString(), note: 'Contains customer emails and chats. Keep it private.',
     customers: await rowsOf(env, 'SELECT id,email,created_at,last_login FROM customers'),
@@ -873,9 +875,13 @@ async function adminRestore({ request, env }) {
   for (const k of Array.isArray(d.books) ? d.books : []) {
     if ((await productOf(env, k.product_id)) && isBook(k.product_id) && clean(k.title, 200) && typeof (k.body ?? '') === 'string' && String(k.body ?? '').length <= 900000 && (k.pdf_b64 == null || k.pdf_b64 === '' || isB64(k.pdf_b64, 1900000))) { await env.DB.prepare('INSERT INTO books(product_id,title,author,blurb,cover,body,pdf_b64,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(product_id) DO UPDATE SET title=excluded.title,author=excluded.author,blurb=excluded.blurb,cover=excluded.cover,body=excluded.body,pdf_b64=excluded.pdf_b64,updated_at=excluded.updated_at').bind(k.product_id, clean(k.title, 200), clean(k.author, 120), clean(k.blurb, 3000), clean(k.cover, 200), String(k.body ?? ''), k.pdf_b64 || null, Date.now()).run(); n.books++; } else n.skipped++;
   }
+  for (const mrow of Array.isArray(d.media) ? d.media : []) {
+    if (/^(media-[a-f0-9]{12}|pub\/[a-f0-9]{12}\.(mp4|webm|mov))$/.test(String(mrow.id)) && ['image', 'video'].includes(mrow.kind) && ['none', 'd1', 'r2', 'na'].includes(mrow.orig_mode)) { await env.DB.prepare('INSERT OR IGNORE INTO media(id,kind,mime,orig_mode,orig_key,bytes,label,created_at) VALUES(?,?,?,?,?,?,?,?)').bind(mrow.id, mrow.kind, clean(mrow.mime, 40), mrow.orig_mode, clean(mrow.orig_key, 80), Math.max(0, Number(mrow.bytes) || 0), clean(mrow.label, 80), Number(mrow.created_at) || Date.now()).run(); n.library = (n.library || 0) + 1; }
+  }
+  if (d.watermark_settings) { const wc = wmClean(d.watermark_settings); if (wc.out) { await setSetting(env, 'watermark_settings', wc.out); n.watermark = 1; } }
   const SIG = { 'image/jpeg': '/9j/', 'image/png': 'iVBOR', 'image/webp': 'UklGR' };
   for (const im of Array.isArray(d.site_images) ? d.site_images : []) {
-    if (/^(book|card)-[a-z0-9-]{3,80}$/.test(String(im.id)) && SIG[im.mime] && isB64(im.data_b64, 1950000) && String(im.data_b64).startsWith(SIG[im.mime])) { await env.DB.prepare('INSERT INTO site_images(id,mime,data_b64,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET mime=excluded.mime,data_b64=excluded.data_b64,updated_at=excluded.updated_at').bind(im.id, im.mime, im.data_b64, Date.now()).run(); n.pictures++; } else n.skipped++;
+    if (/^((book|card|media|orig)-[a-z0-9-]{3,80}|watermark)$/.test(String(im.id)) && SIG[im.mime] && isB64(im.data_b64, 1950000) && String(im.data_b64).startsWith(SIG[im.mime])) { await env.DB.prepare('INSERT INTO site_images(id,mime,data_b64,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET mime=excluded.mime,data_b64=excluded.data_b64,updated_at=excluded.updated_at').bind(im.id, im.mime, im.data_b64, Date.now()).run(); n.pictures++; } else n.skipped++;
   }
   for (const c of Array.isArray(d.card_templates) ? d.card_templates : []) {
     let layout; try { layout = JSON.parse(c.layout); } catch { layout = null; }
@@ -1323,7 +1329,7 @@ async function adminMap({ request, env }) {
 async function adminImage({ request, env }) {
   const b = await readJSON(request, 2900000);
   const id = clean(b.id, 90);
-  if (!/^(book|card)-[a-z0-9-]{3,80}$/.test(id)) return json({ error: 'Unknown picture slot.' }, 400);
+  if (!/^((book|card)-[a-z0-9-]{3,80}|watermark)$/.test(id)) return json({ error: 'Unknown picture slot.' }, 400);
   if (id.startsWith('book-') && !(await productOf(env, id.slice(5)))) return json({ error: 'Unknown book.' }, 404);
   if (b.remove) {
     await env.DB.prepare('DELETE FROM site_images WHERE id=?').bind(id).run();
@@ -1333,21 +1339,23 @@ async function adminImage({ request, env }) {
   }
   const mime = String(b.mime || ''), data = String(b.data_b64 || '');
   const sig = { 'image/jpeg': '/9j/', 'image/png': 'iVBOR', 'image/webp': 'UklGR' }[mime];
-  if (!sig || !data.startsWith(sig) || !/^[A-Za-z0-9+/=]+$/.test(data) || data.length > 1950000) return json({ error: 'Please use a JPG, PNG or WebP picture under about 1.4 MB.' }, 400);
-  await env.DB.prepare('INSERT INTO site_images(id,mime,data_b64,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET mime=excluded.mime,data_b64=excluded.data_b64,updated_at=excluded.updated_at').bind(id, mime, data, Date.now()).run();
-  const url = '/api/img?id=' + id;
+  if (id === 'watermark' && mime === 'image/jpeg') return json({ error: 'The watermark must be a PNG or WebP picture, so it can be see-through.' }, 400);
+  if (!sig || !data.startsWith(sig) || !/^[A-Za-z0-9+/=]+$/.test(data) || data.length > (id === 'watermark' ? 560000 : 1950000)) return json({ error: id === 'watermark' ? 'Please use a PNG or WebP watermark under about 400 KB.' : 'Please use a JPG, PNG or WebP picture under about 1.4 MB.' }, 400);
+  const now2 = Date.now();
+  await env.DB.prepare('INSERT INTO site_images(id,mime,data_b64,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET mime=excluded.mime,data_b64=excluded.data_b64,updated_at=excluded.updated_at').bind(id, mime, data, now2).run();
+  const url = '/api/img?id=' + id + (id === 'watermark' ? '&v=' + now2 : '');
   if (id.startsWith('book-')) await env.DB.prepare('UPDATE books SET cover=? WHERE product_id=?').bind(url, id.slice(5)).run();
   await audit(env, request, 'image.upload', typeof b !== 'undefined' && b ? String(b.id || b.key || b.code || b.platform || b.action || '') : '', '');
   return json({ ok: true, url });
 }
 async function serveImage({ env }, url) {
   const id = url.searchParams.get('id') || '';
-  if (!/^(book|card)-[a-z0-9-]{3,80}$/.test(id)) return json({ error: 'Not found' }, 404);
+  if (!/^((book|card|media)-[a-z0-9-]{3,80}|watermark)$/.test(id)) return json({ error: 'Not found' }, 404);
   const r = await env.DB.prepare('SELECT mime,data_b64 FROM site_images WHERE id=?').bind(id).first();
   if (!r) return json({ error: 'Not found' }, 404);
   const bin = atob(r.data_b64), bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new Response(bytes, { headers: { 'content-type': r.mime, 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff' } });
+  return new Response(bytes, { headers: { 'content-type': r.mime, 'cache-control': id.startsWith('media-') ? 'public, max-age=31536000, immutable' : 'public, max-age=300', 'x-content-type-options': 'nosniff' } });
 }
 
 // ---------- Stage A: on-site reviews (verified buyers only, approved by the admin) and editable site text ----------
@@ -1478,7 +1486,9 @@ async function catalogPublic({ env }) {
   try { rows = (await env.DB.prepare('SELECT id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source FROM products').all()).results; } catch { /* table not created yet */ }
   const products = rows.filter((r) => r.status === 'published').map((r) => ({ id: r.id, slug: r.slug, t: r.title, d: r.description, p: r.price_usd, k: r.kind, h: r.hub, n: r.niche, img: r.image, alt: r.alt, v: r.video, poster: r.poster, sort: r.sort, src: r.source }));
   const hidden = rows.filter((r) => r.status !== 'published').map((r) => r.id);
-  return json({ products, hidden }, 200, { 'cache-control': 'public, max-age=30' });
+  let nomarket = [];
+  try { nomarket = (await env.DB.prepare('SELECT product_id FROM market_hidden').all()).results.map((r) => r.product_id); } catch { /* table not created yet */ }
+  return json({ products, hidden, nomarket }, 200, { 'cache-control': 'public, max-age=30' });
 }
 function productFields(b, existing) {
   const out = {};
@@ -1502,7 +1512,9 @@ async function adminProducts({ request, env }, url) {
     const notImported = SEED.filter((p) => !have.has(p.id) && !deleted.has(p.id)).length;
     const sales = new Map();
     try { for (const o of (await env.DB.prepare("SELECT items FROM orders WHERE status='paid'").all()).results) for (const id of JSON.parse(o.items)) sales.set(id, (sales.get(id) || 0) + 1); } catch { /* none yet */ }
-    let list = rows.map((r) => ({ ...r, sold: sales.get(r.id) || 0 }));
+    let nm = new Set();
+    try { nm = new Set((await env.DB.prepare('SELECT product_id FROM market_hidden').all()).results.map((r) => r.product_id)); } catch { /* none yet */ }
+    let list = rows.map((r) => ({ ...r, sold: sales.get(r.id) || 0, market: !nm.has(r.id) }));
     const counts = { published: 0, hidden: 0, archived: 0 };
     list.forEach((r) => { counts[r.status] = (counts[r.status] || 0) + 1; });
     if (st) list = list.filter((r) => r.status === st);
@@ -1543,6 +1555,7 @@ async function adminProducts({ request, env }, url) {
     while (await slugTaken(slug)) slug = slugBase + '-' + n++;
     const now = Date.now();
     await env.DB.prepare("INSERT INTO products(id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,'admin',?,?)").bind(id, slug, f.out.title, f.out.description || '', f.out.price_usd, kind, f.out.hub, f.out.niche, status, f.out.image || '', f.out.alt || f.out.title, f.out.video || '', f.out.poster || '', f.out.sort || 0, now, now).run();
+    if (b.market === false) { try { await env.DB.prepare('INSERT OR IGNORE INTO market_hidden(product_id) VALUES(?)').bind(id).run(); } catch { /* table not created yet */ } }
     await audit(env, request, 'product.create', id, f.out.title + ' · $' + f.out.price_usd + ' · ' + status);
     return json({ ok: true, id, slug });
   }
@@ -1555,6 +1568,13 @@ async function adminProducts({ request, env }, url) {
     if (f.out.hubKind && f.out.hubKind !== row.kind) return json({ error: 'That category is for ' + (f.out.hubKind === 'vid' ? 'video' : 'picture') + ' prompts.' }, 400);
     const o = f.out, cols = [], vals = [];
     for (const [col, val] of [['title', o.title], ['description', o.description], ['price_usd', o.price_usd], ['hub', o.hub], ['niche', o.niche], ['image', o.image], ['alt', o.alt], ['video', o.video], ['poster', o.poster], ['sort', o.sort]]) if (val !== undefined) { cols.push(col + '=?'); vals.push(val); }
+    if ('market' in b) {
+      try {
+        if (b.market === false) await env.DB.prepare('INSERT OR IGNORE INTO market_hidden(product_id) VALUES(?)').bind(id).run();
+        else await env.DB.prepare('DELETE FROM market_hidden WHERE product_id=?').bind(id).run();
+        await audit(env, request, 'product.market', id, b.market === false ? 'removed from the Marketplace' : 'shown in the Marketplace');
+      } catch { return json({ error: 'The Marketplace switch needs schema-stage-b3.sql to be run first.' }, 500); }
+    }
     if (!cols.length) return json({ ok: true });
     cols.push('updated_at=?'); vals.push(Date.now());
     await env.DB.prepare('UPDATE products SET ' + cols.join(',') + ' WHERE id=?').bind(...vals, id).run();
@@ -1576,6 +1596,7 @@ async function adminProducts({ request, env }, url) {
     if (sold > 0) return json({ error: 'This product has been bought ' + sold + ' time' + (sold === 1 ? '' : 's') + ', so it cannot be deleted. Archive it instead: previous buyers keep their Vault access and purchase history.', sold }, 409);
     await env.DB.prepare('DELETE FROM prompts WHERE product_id=?').bind(id).run();
     await env.DB.prepare('DELETE FROM prompt_variants WHERE product_id=?').bind(id).run();
+    try { await env.DB.prepare('DELETE FROM market_hidden WHERE product_id=?').bind(id).run(); } catch { /* none yet */ }
     if (row.source === 'seed' || CATALOG[id]) await env.DB.prepare("UPDATE products SET status='deleted',updated_at=? WHERE id=?").bind(Date.now(), id).run();
     else await env.DB.prepare('DELETE FROM products WHERE id=?').bind(id).run();
     await audit(env, request, 'product.delete', id, row.title);
@@ -1597,6 +1618,159 @@ async function adminAudit({ env }, url) {
   try { rows = (await env.DB.prepare('SELECT at,action,target,detail,ip_hash FROM admin_audit ORDER BY id DESC LIMIT 400').all()).results; } catch { /* table not created yet */ }
   if (q) rows = rows.filter((r) => (r.action + ' ' + r.target + ' ' + r.detail).toLowerCase().includes(q));
   return json({ entries: rows.slice(0, 300) });
+}
+
+// ---------- Media: watermark, uploaded pictures, and optional R2 storage (videos and original files) ----------
+const WM_POS = ['bottom-right', 'bottom-left', 'bottom-center', 'top-right', 'top-left', 'top-center', 'center'];
+const WM_DEFAULT = { position: 'bottom-right', size: 22, opacity: 85, margin: 3, text: 'IBJ STUDIO' };
+const R2_RATES = { storagePerGbMonth: 0.015, classAPerMillion: 4.5, classBPerMillion: 0.36, freeStorageGb: 10, freeClassA: 1000000, freeClassB: 10000000 };
+const IMG_SIG = { 'image/jpeg': '/9j/', 'image/png': 'iVBOR', 'image/webp': 'UklGR' };
+const b64ok = (data, mime, max) => !!IMG_SIG[mime] && typeof data === 'string' && data.startsWith(IMG_SIG[mime]) && /^[A-Za-z0-9+/=]+$/.test(data) && data.length <= max;
+async function getSetting(env, key, def) {
+  try { const r = await env.DB.prepare('SELECT value FROM site_content WHERE key=?').bind(key).first(); if (r) return { ...def, ...JSON.parse(r.value) }; } catch { /* not saved yet */ }
+  return { ...def };
+}
+async function setSetting(env, key, obj) {
+  await env.DB.prepare('INSERT INTO site_content(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at').bind(key, JSON.stringify(obj), Date.now()).run();
+}
+async function r2Ready(env) { if (!env.R2) return false; const st = await getSetting(env, 'r2_settings', { enabled: false, ackAt: 0 }); return !!st.enabled && st.ackAt > 0; }
+function wmClean(sIn) {
+  if (!sIn || typeof sIn !== 'object') return { error: 'Missing watermark settings.' };
+  if (!WM_POS.includes(sIn.position)) return { error: 'Choose a watermark position from the list.' };
+  const num = (v, lo, hi) => { const n = Number(v); return isFinite(n) && n >= lo && n <= hi ? Math.round(n * 10) / 10 : null; };
+  const size = num(sIn.size, 8, 50), opacity = num(sIn.opacity, 15, 100), margin = num(sIn.margin, 1, 8);
+  if (size === null || opacity === null || margin === null) return { error: 'Size must be 8 to 50, opacity 15 to 100 and margin 1 to 8.' };
+  const text = clean(sIn.text, 30) || WM_DEFAULT.text;
+  if (!/^[\p{L}\p{N} ._&'-]{1,30}$/u.test(text)) return { error: 'The text watermark can use letters, numbers and simple punctuation.' };
+  return { out: { position: sIn.position, size, opacity, margin, text } };
+}
+async function watermarkPublic({ env }) {
+  const settings = await getSetting(env, 'watermark_settings', WM_DEFAULT);
+  let img = null; try { img = await env.DB.prepare("SELECT updated_at FROM site_images WHERE id='watermark'").first(); } catch { /* none */ }
+  return json({ settings, url: img ? '/api/img?id=watermark&v=' + img.updated_at : null }, 200, { 'cache-control': 'public, max-age=60' });
+}
+async function adminWatermark({ request, env }) {
+  const b = await readJSON(request, 1500);
+  const c = wmClean(b.settings); if (c.error) return json({ error: c.error }, 400);
+  await setSetting(env, 'watermark_settings', c.out);
+  await audit(env, request, 'watermark.settings', '', c.out.position + ', size ' + c.out.size + ', opacity ' + c.out.opacity);
+  return json({ ok: true, settings: c.out });
+}
+async function mediaUsage(env) {
+  const used = [];
+  try { for (const r of (await env.DB.prepare("SELECT title,image,poster,video FROM products WHERE status<>'deleted'").all()).results) used.push({ t: r.title, v: r.image + ' ' + r.poster + ' ' + r.video }); } catch { /* none */ }
+  try { for (const r of (await env.DB.prepare('SELECT title,cover FROM books').all()).results) used.push({ t: r.title, v: r.cover || '' }); } catch { /* none */ }
+  return used;
+}
+async function mediaList({ env }) {
+  let rows = []; try { rows = (await env.DB.prepare('SELECT id,kind,mime,orig_mode,bytes,label,created_at FROM media ORDER BY created_at DESC LIMIT 300').all()).results; } catch { /* none */ }
+  const used = await mediaUsage(env);
+  return json({ media: rows.map((m) => ({ ...m, url: m.kind === 'video' ? '/api/media?key=' + m.id : '/api/img?id=' + m.id, usedBy: used.filter((u) => u.v.includes(m.id)).map((u) => u.t) })) });
+}
+async function mediaUpload({ request, env }) {
+  const b = await readJSON(request, 3900000);
+  if (!b64ok(b.data_b64, b.mime, 1950000)) return json({ error: 'Please use a JPG, PNG or WebP picture under about 1.4 MB.' }, 400);
+  const id = 'media-' + rand(6), ready = await r2Ready(env), now = Date.now();
+  await env.DB.prepare('INSERT INTO site_images(id,mime,data_b64,updated_at) VALUES(?,?,?,?)').bind(id, b.mime, b.data_b64, now).run();
+  let mode = 'none';
+  if (!ready && b.orig && b64ok(b.orig.data_b64, b.orig.mime, 1950000)) { await env.DB.prepare('INSERT INTO site_images(id,mime,data_b64,updated_at) VALUES(?,?,?,?)').bind('orig-' + id.slice(6), b.orig.mime, b.orig.data_b64, now).run(); mode = 'd1'; }
+  await env.DB.prepare('INSERT INTO media(id,kind,mime,orig_mode,orig_key,bytes,label,created_at) VALUES(?,?,?,?,?,?,?,?)').bind(id, 'image', b.mime, mode, mode === 'd1' ? 'orig-' + id.slice(6) : '', Math.floor(b.data_b64.length * 0.75), clean(b.label, 80), now).run();
+  await audit(env, request, 'media.upload', id, '');
+  return json({ ok: true, id, url: '/api/img?id=' + id, original: mode, sendOriginal: ready });
+}
+async function mediaOriginal({ request, env }, url) {
+  const id = url.searchParams.get('id') || '';
+  if (!/^media-[a-f0-9]{12}$/.test(id)) return json({ error: 'Not found' }, 404);
+  const row = await env.DB.prepare('SELECT orig_mode,orig_key,mime FROM media WHERE id=?').bind(id).first();
+  if (!row) return json({ error: 'Not found' }, 404);
+  if (request.method === 'PUT') {
+    if (!(await r2Ready(env))) return json({ error: 'R2 storage is not switched on.' }, 400);
+    const mime = (request.headers.get('content-type') || '').split(';')[0], len = Number(request.headers.get('content-length') || 0);
+    if (!IMG_SIG[mime] || !len || len > 25 * 1024 * 1024) return json({ error: 'Send a JPG, PNG or WebP original under 25 MB.' }, 400);
+    const key = 'orig/' + id.slice(6) + '.' + (mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg');
+    await env.R2.put(key, request.body, { httpMetadata: { contentType: mime } });
+    await env.DB.prepare("UPDATE media SET orig_mode='r2',orig_key=?,bytes=? WHERE id=?").bind(key, len, id).run();
+    await audit(env, request, 'media.original', id, 'saved in R2');
+    return json({ ok: true, original: 'r2' });
+  }
+  if (row.orig_mode === 'r2' && env.R2) {
+    const o = await env.R2.get(row.orig_key); if (!o) return json({ error: 'Not found' }, 404);
+    return new Response(o.body, { headers: { 'content-type': row.mime || 'image/jpeg', 'content-disposition': `attachment; filename="${id}-original.${row.orig_key.split('.').pop()}"`, 'cache-control': 'private, no-store' } });
+  }
+  if (row.orig_mode === 'd1') {
+    const r = await env.DB.prepare('SELECT mime,data_b64 FROM site_images WHERE id=?').bind(row.orig_key).first(); if (!r) return json({ error: 'Not found' }, 404);
+    const bin = atob(r.data_b64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Response(bytes, { headers: { 'content-type': r.mime, 'content-disposition': `attachment; filename="${id}-original.${r.mime === 'image/png' ? 'png' : r.mime === 'image/webp' ? 'webp' : 'jpg'}"`, 'cache-control': 'private, no-store' } });
+  }
+  return json({ error: 'No original was saved for this picture.' }, 404);
+}
+async function mediaDelete({ request, env }) {
+  const b = await readJSON(request, 400), id = String(b.id || '');
+  if (!/^(media-[a-f0-9]{12}|pub\/[a-f0-9]{12}\.(mp4|webm|mov))$/.test(id)) return json({ error: 'Unknown file' }, 400);
+  const row = await env.DB.prepare('SELECT kind,orig_mode,orig_key FROM media WHERE id=?').bind(id).first();
+  if (!row) return json({ error: 'File not found' }, 404);
+  const users = (await mediaUsage(env)).filter((u) => u.v.includes(id)).map((u) => u.t);
+  if (users.length) return json({ error: 'This file is used by: ' + users.slice(0, 5).join(', ') + '. Replace it there first.', usedBy: users }, 409);
+  if (row.kind === 'video') { if (env.R2) await env.R2.delete(id); }
+  else {
+    await env.DB.prepare('DELETE FROM site_images WHERE id=?').bind(id).run();
+    if (row.orig_mode === 'd1') await env.DB.prepare('DELETE FROM site_images WHERE id=?').bind(row.orig_key).run();
+    if (row.orig_mode === 'r2' && env.R2) await env.R2.delete(row.orig_key);
+  }
+  await env.DB.prepare('DELETE FROM media WHERE id=?').bind(id).run();
+  await audit(env, request, 'media.delete', id, '');
+  return json({ ok: true });
+}
+async function videoUpload({ request, env }) {
+  if (!(await r2Ready(env))) return json({ error: 'Videos need R2 storage. Open the Storage tab, review the costs, and switch it on first.' }, 400);
+  const mime = (request.headers.get('content-type') || '').split(';')[0], len = Number(request.headers.get('content-length') || 0);
+  const ext = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' }[mime];
+  if (!ext) return json({ error: 'Please upload an MP4, MOV or WebM video.' }, 400);
+  if (!len) return json({ error: 'The video size is missing. Please try again.' }, 400);
+  if (len > 90 * 1024 * 1024) return json({ error: 'The video is over 90 MB. Please make it smaller and try again.' }, 413);
+  const key = 'pub/' + rand(6) + '.' + ext;
+  await env.R2.put(key, request.body, { httpMetadata: { contentType: mime } });
+  await env.DB.prepare('INSERT INTO media(id,kind,mime,orig_mode,orig_key,bytes,label,created_at) VALUES(?,?,?,?,?,?,?,?)').bind(key, 'video', mime, 'na', '', len, clean(new URL(request.url).searchParams.get('name'), 80), Date.now()).run();
+  await audit(env, request, 'video.upload', key, Math.round(len / 1048576) + ' MB');
+  return json({ ok: true, key, url: '/api/media?key=' + key, bytes: len });
+}
+async function serveMedia({ request, env }, url) {
+  const key = url.searchParams.get('key') || '';
+  if (!env.R2 || !/^pub\/[a-f0-9]{12}\.(mp4|webm|mov)$/.test(key)) return json({ error: 'Not found' }, 404);
+  const head = await env.R2.head(key); if (!head) return json({ error: 'Not found' }, 404);
+  const size = head.size, base = { 'content-type': (head.httpMetadata && head.httpMetadata.contentType) || 'video/mp4', 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' };
+  const rg = request.headers.get('range'), isHead = request.method === 'HEAD';
+  if (rg) {
+    const m = /^bytes=(\d*)-(\d*)$/.exec(rg);
+    if (!m || (m[1] === '' && m[2] === '')) return new Response(null, { status: 416, headers: { 'content-range': 'bytes */' + size } });
+    let start, end;
+    if (m[1] === '') { start = Math.max(0, size - Number(m[2])); end = size - 1; } else { start = Number(m[1]); end = m[2] === '' ? size - 1 : Math.min(Number(m[2]), size - 1); }
+    if (start > end || start >= size) return new Response(null, { status: 416, headers: { 'content-range': 'bytes */' + size } });
+    const o = isHead ? null : await env.R2.get(key, { range: { offset: start, length: end - start + 1 } });
+    return new Response(o ? o.body : null, { status: 206, headers: { ...base, 'content-range': `bytes ${start}-${end}/${size}`, 'content-length': String(end - start + 1) } });
+  }
+  const o = isHead ? null : await env.R2.get(key);
+  return new Response(o ? o.body : null, { status: 200, headers: { ...base, 'content-length': String(size) } });
+}
+async function adminStorage({ request, env }) {
+  if (request.method === 'POST') {
+    const b = await readJSON(request, 400);
+    if (b.action === 'disable') { await setSetting(env, 'r2_settings', { enabled: false, ackAt: 0 }); await audit(env, request, 'storage.disable', '', ''); return json({ ok: true }); }
+    if (b.action !== 'enable') return json({ error: 'Unknown action' }, 400);
+    if (!env.R2) return json({ error: 'R2 is not connected to your website yet. Follow the setup steps first.' }, 400);
+    if (b.acknowledge !== true || b.confirm !== 'I APPROVE') return json({ error: 'Tick the box and type I APPROVE to confirm you have read the costs.' }, 400);
+    await setSetting(env, 'r2_settings', { enabled: true, ackAt: Date.now() });
+    await audit(env, request, 'storage.enable', '', 'costs acknowledged');
+    return json({ ok: true });
+  }
+  const st = await getSetting(env, 'r2_settings', { enabled: false, ackAt: 0 });
+  let usage = null;
+  if (env.R2) {
+    let objects = 0, bytes = 0, cursor, truncated = false;
+    for (let i = 0; i < 5; i++) { const l = await env.R2.list({ limit: 1000, cursor }); l.objects.forEach((o) => { objects++; bytes += o.size; }); if (!l.truncated) break; cursor = l.cursor; if (i === 4) truncated = true; }
+    usage = { objects, bytes, truncated };
+  }
+  return json({ bound: !!env.R2, enabled: !!(env.R2 && st.enabled && st.ackAt > 0), ackAt: st.ackAt || 0, usage, rates: R2_RATES, maxVideoMb: 90 });
 }
 
 // ---------- Router ----------
@@ -1621,6 +1795,8 @@ export async function onRequest(ctx) {
     if (path === '/api/chat/send' && m === 'POST') return await chatSend(ctx);
     if (path === '/api/chat/messages' && m === 'GET') return await chatMessages(ctx, url);
     if (path === '/api/catalog' && m === 'GET') return await catalogPublic(ctx);
+    if (path === '/api/watermark' && m === 'GET') return await watermarkPublic(ctx);
+    if (path === '/api/media' && (m === 'GET' || m === 'HEAD')) return await serveMedia(ctx, url);
     if (path === '/api/reviews' && m === 'GET') return await reviewsPublic(ctx);
     if (path === '/api/review/mine' && m === 'GET') return await reviewMine(ctx);
     if (path === '/api/review' && m === 'POST') return await reviewSave(ctx);
@@ -1653,6 +1829,13 @@ export async function onRequest(ctx) {
       if (path === '/api/admin/prompts' && (m === 'GET' || m === 'POST')) return await adminPrompts(ctx, url);
       if (path === '/api/admin/orders' && m === 'GET') return await adminOrders(ctx);
       if (path === '/api/admin/cards' && (m === 'GET' || m === 'POST')) return await adminCards(ctx);
+      if (path === '/api/admin/watermark' && m === 'POST') return await adminWatermark(ctx);
+      if (path === '/api/admin/media' && m === 'GET') return await mediaList(ctx);
+      if (path === '/api/admin/media' && m === 'POST') return await mediaUpload(ctx);
+      if (path === '/api/admin/media-original' && (m === 'GET' || m === 'PUT')) return await mediaOriginal(ctx, url);
+      if (path === '/api/admin/media-delete' && m === 'POST') return await mediaDelete(ctx);
+      if (path === '/api/admin/video' && m === 'PUT') return await videoUpload(ctx);
+      if (path === '/api/admin/storage' && (m === 'GET' || m === 'POST')) return await adminStorage(ctx);
       if (path === '/api/admin/products' && (m === 'GET' || m === 'POST')) return await adminProducts(ctx, url);
       if (path === '/api/admin/product-info' && m === 'GET') return await adminProductInfo(ctx, url);
       if (path === '/api/admin/audit' && m === 'GET') return await adminAudit(ctx, url);
