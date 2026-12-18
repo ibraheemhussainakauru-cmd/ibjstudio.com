@@ -1,28 +1,15 @@
-// /api/member/*  (new file). Membership, referrals and campaigns for signed-in IBJers.
-import { json, sessionCustomer, achievements, recordEvent, listCampaigns, joinCampaign, referralOverview, isNotInstalled } from '../../_lib/member.js';
+// /r/CODE  (new file). A member's referral link. Remembers the visit for 30 days, then sends the visitor on.
+// Optional ?to=/p/some-product sends the visitor to a product page instead of the home page (same-site paths only).
+import { recordClick } from '../_lib/member.js';
 
-export async function onRequest(ctx) {
-  const { request, env } = ctx;
-  if (!env.DB) return json({ error: 'The database is not connected yet.' }, 503);
+export async function onRequest({ request, env }) {
   const url = new URL(request.url);
-  const path = url.pathname.replace(/\/+$/, '');
-  const m = request.method;
+  const code = decodeURIComponent(url.pathname.replace(/^\/r\//, '').replace(/\/+$/, ''));
+  let to = url.searchParams.get('to') || '/';
+  if (!/^\/(?!\/)[A-Za-z0-9\/_\-.~%?=&#]*$/.test(to) || to.length > 200) to = '/';
+  const headers = { location: to, 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'referrer-policy': 'no-referrer' };
   try {
-    const me = await sessionCustomer(request, env);
-    if (!me) return json({ error: 'Please sign in.' }, 401);
-    if (m === 'GET' && path === '/api/member/achievements') return json(await achievements(env, me));
-    if (m === 'GET' && path === '/api/member/referrals') return json(await referralOverview(env, me, url.origin));
-    if (m === 'GET' && path === '/api/member/campaigns') return json({ campaigns: await listCampaigns(env, me) });
-    if (m === 'POST') {
-      if (!(request.headers.get('content-type') || '').includes('application/json')) return json({ error: 'Unsupported request' }, 415);
-      const body = await request.json().catch(() => ({}));
-      if (path === '/api/member/event') { const r = await recordEvent(env, me, body); return json(r.error ? { error: r.error } : { ok: true, counted: r.counted }, r.status); }
-      if (path === '/api/member/campaign-join') { const r = await joinCampaign(env, me, body && body.id); return json(r.error ? { error: r.error } : { ok: true, firstTime: r.firstTime }, r.status); }
-    }
-    return json({ error: 'Not found' }, 404);
-  } catch (e) {
-    if (isNotInstalled(e)) return json({ error: 'Membership tables are not installed yet.', code: 'not_installed' }, 503);
-    console.error('member api:', e && e.message);
-    return json({ error: 'Something went wrong. Please try again.' }, 500);
-  }
+    if (env.DB) { const c = await recordClick(env, code, request); if (c) headers['set-cookie'] = c.cookie; }
+  } catch (e) { console.error('ref click:', e && e.message); }
+  return new Response(null, { status: 302, headers });
 }
