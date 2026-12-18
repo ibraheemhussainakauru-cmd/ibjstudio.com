@@ -32,6 +32,17 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101010;border:1px so
 .found{display:inline-block;font-size:.7rem;letter-spacing:.16em;padding:.2rem .6rem;border:1px solid var(--gold);color:var(--gold)}
 .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(.8rem + env(safe-area-inset-bottom,0px));z-index:45;display:flex;gap:.15rem;padding:.35rem;width:min(94vw,520px);background:rgba(21,21,21,.93);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:999px}
 .tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:.2rem;padding:.5rem 0;color:var(--mute);font-size:.6rem;text-decoration:none;border-radius:999px;min-height:48px}.tabbar a.on{background:#2b2b2b;color:var(--gold)}.tabbar svg{width:21px;height:21px}
+
+.bar{height:6px;background:var(--line);margin:.35rem 0 .9rem}.bar i{display:block;height:100%;background:var(--gold)}
+.req .rtop{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}.req.ok .rtop span:first-child{color:var(--gold)}
+.lvl{border:1px solid var(--line);background:var(--panel);margin:.6rem 0;padding:.2rem 1rem}.lvl.cur{border-color:var(--gold)}
+.lvl summary{cursor:pointer;padding:.7rem 0;font-family:Georgia,serif;font-size:1.05rem}
+.chk{list-style:none;margin:.3rem 0 .8rem;padding:0}.chk li{padding:.45rem 0;border-bottom:1px solid var(--line)}.chk li.ok{color:var(--gold)}.chk small{display:block;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.8rem;margin:1rem 0}.stats div{background:var(--panel);border:1px solid var(--line);padding:.8rem}.stats b{display:block;font-family:Georgia,serif;font-size:1.5rem;font-weight:300}.stats small{color:var(--mute)}
+.pill{display:inline-block;padding:.05rem .6rem;border:1px solid var(--gold);color:var(--gold);font-size:.7rem;letter-spacing:.08em;margin-left:.5rem;vertical-align:middle}.pill.mute{border-color:var(--line);color:var(--mute)}
+.linkbox{word-break:break-all;background:#0e0e0e;border:1px solid var(--line);padding:.7rem;margin:.6rem 0}
+.how{border:1px solid var(--line);background:var(--panel);padding:1rem 1.2rem;margin:1.2rem 0}.how h3{margin:.2rem 0 .6rem}.how ol{padding-left:1.2rem;margin:.4rem 0}.how li{margin:.45rem 0}
+.row2{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:.55rem 0;border-bottom:1px solid var(--line)}
 </style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,700&family=Cinzel:wght@700&family=Libre+Baskerville&display=swap" rel="stylesheet"><link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" href="/favicon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -55,7 +66,7 @@ f2.onsubmit=function(e){e.preventDefault();var m=document.getElementById('lm');a
 put(h('h1',{style:'margin:1.6rem 0 .4rem',text:'MY VAULT'}),h('p',{class:'muted',text:'Your purchases, prompts, books and IBJer ID, all in one place. Sign in to open it.'}),msg?h('p',{class:'err',text:msg}):null,f2,f1)}
 function tokenView(tok){out.hidden=true;var b=h('button',{class:'btn',text:'OPEN MY VAULT'});var m=h('p',{class:'err small'});b.onclick=function(){b.disabled=true;api('/api/vault/login',{method:'POST',body:{token:tok}}).then(function(x){if(x.s===200){window.history.replaceState(null,'','/vault');load()}else{b.disabled=false;m.textContent=x.j.error||'This link is not valid.'}})};put(h('h1',{style:'margin:1.6rem 0 .6rem',text:'Welcome back, IBJer.'}),h('p',{class:'muted',text:'Tap the button to open your vault.'}),b,m)}
 /* ---------- shell ---------- */
-var SECTIONS=[['overview','Overview'],['purchases','My Purchases'],['prompts','My Prompts'],['ai','My AI Versions'],['books','My Digital Books'],['id','My IBJer ID'],['map','My Map Signature'],['history','My Purchase History']],SOON=['My Achievements','My Referrals','My Earnings'];
+var SECTIONS=[['overview','Overview'],['purchases','My Purchases'],['prompts','My Prompts'],['ai','My AI Versions'],['books','My Digital Books'],['id','My IBJer ID'],['achievements','My Achievements'],['referrals','My Referrals'],['map','My Map Signature'],['history','My Purchase History']],SOON=['My Earnings'];
 function shell(active,kids){out.hidden=false;var nav=h('div',{class:'snav'},SECTIONS.map(function(s){return h('a',{href:'#'+s[0],class:s[0]===active?'on':''},[s[1]])}).concat(SOON.map(function(s){return h('span',{title:'Coming soon',text:s})})));put(nav,h('div',null,kids))}
 function backLink(to,label){return h('p',null,[h('a',{href:'#'+to,text:'← '+label})])}
 function kindLabel(k){return k==='book'?'Digital book':k==='video'?'Video prompt':k==='story'?'Story prompt':'Picture prompt'}
@@ -65,7 +76,7 @@ if(me.member){var p=h('div',{class:'panel'},[h('p',{class:'muted small',text:'Yo
 if(me.member&&!me.signature)kids.push(h('div',{class:'panel'},[h('h2',{text:'LEAVE YOUR CREATIVE MARK.'}),h('p',{class:'muted',text:"You've unlocked your product. Now find your place on our world map and leave your signature as an IBJer."}),h('a',{class:'btn sm',href:'/map',text:'OPEN THE IBJERS WORLD MAP'})]));
 var t=function(href,title,sub){return h('a',{class:'tile',href:href},[h('b',{text:title}),h('small',{text:sub})])};
 var soon=function(title){return h('div',{class:'tile soon'},[h('b',{text:title}),h('small',{text:'Coming soon'})])};
-var tiles=[t('#purchases','My Purchases',me.purchases.reduce(function(n,p){return n+p.items.length},0)+' unlocked'),t('#prompts','My Prompts',me.prompts.length+' prompts'),t('#ai','My AI Versions','Choose your AI platform'),t('#books','My Digital Books',me.books.length+' books'),t('#id','My IBJer ID',me.member?me.member.code:'Your permanent ID'),t('#map','My Map Signature',me.signature?(me.signature.alias+' · '+me.signature.country):'Leave your creative mark'),t('#history','My Purchase History',me.purchases.length+' orders'),soon('My Achievements'),soon('My Referrals'),soon('My Earnings')];
+var tiles=[t('#purchases','My Purchases',me.purchases.reduce(function(n,p){return n+p.items.length},0)+' unlocked'),t('#prompts','My Prompts',me.prompts.length+' prompts'),t('#ai','My AI Versions','Choose your AI platform'),t('#books','My Digital Books',me.books.length+' books'),t('#id','My IBJer ID',me.member?me.member.code:'Your permanent ID'),t('#map','My Map Signature',me.signature?(me.signature.alias+' · '+me.signature.country):'Leave your creative mark'),t('#history','My Purchase History',me.purchases.length+' orders'),t('#achievements','My Achievements','Your level and progress'),t('#referrals','My Referrals','Share and earn'),soon('My Earnings')];
 if(me.creator&&me.creator.approved)tiles.push(soon('Creator Dashboard'));
 kids.push(h('div',{class:'tiles'},tiles));shell('overview',kids)}
 function itemRow(i,href){return h('div',null,[h('span',null,[i.title+' ',h('span',{class:'kind',text:kindLabel(i.kind)})]),h('a',{class:'btn ghost sm',href:href,text:i.kind==='book'?'Open':'Unlock'})])}
@@ -125,8 +136,8 @@ function buildCard(kids,m,t){var L=t.layout,cv=h('canvas',{class:'card'}),c=cv.g
  rm.onclick=function(){photo=null;try{localStorage.removeItem(pkey)}catch(e){}inp.value='';msg.textContent='Photo removed.';render()};
  kids.push(h('div',{class:'panel'},[h('label',{for:'cardphoto',text:'Add your photo to the card (optional)'}),inp,h('p',{class:'small muted',text:'Your photo is placed on the card in your browser. It is never uploaded to IBJSTUDIO.'}),rm,msg]));
  var row=h('div',{class:'chips'}),d=h('button',{class:'btn sm',type:'button',text:'Download card (PNG)'});
- d.onclick=function(){cv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=m.code+'.png';document.body.appendChild(a);a.click();a.remove()},'image/png')};row.appendChild(d);
- if(navigator.canShare){var s=h('button',{class:'btn ghost sm',type:'button',text:'Share'});s.onclick=function(){cv.toBlob(function(b){var file=new File([b],m.code+'.png',{type:'image/png'});if(navigator.canShare({files:[file]}))navigator.share({files:[file],title:'My IBJer ID'}).catch(function(){})})};row.appendChild(s)}
+ d.onclick=function(){cv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=m.code+'.png';document.body.appendChild(a);a.click();a.remove();track('id_download')},'image/png')};row.appendChild(d);
+ if(navigator.canShare){var s=h('button',{class:'btn ghost sm',type:'button',text:'Share'});s.onclick=function(){cv.toBlob(function(b){var file=new File([b],m.code+'.png',{type:'image/png'});if(navigator.canShare({files:[file]}))navigator.share({files:[file],title:'My IBJer ID'}).then(function(){track('id_share')}).catch(function(){})})};row.appendChild(s)}
  kids.push(row)}
 function idView(){api('/api/vault/card').then(function(x){if(x.s!==200)return;var m=x.j.member,t=x.j.template,kids=[h('h2',{text:'My IBJer ID'})];
 if(!m){kids.push(h('p',{class:'muted',text:'Your permanent IBJer ID is being prepared. It appears here after your first verified purchase is processed.'}));return shell('id',kids)}
@@ -143,12 +154,88 @@ else if(!s)kids.push(h('div',{class:'panel'},[h('h2',{text:'LEAVE YOUR CREATIVE 
 else{var box=h('div',{class:'panel'},[h('p',{class:'muted small',text:'Your signature on the map'}),h('h2',{text:s.alias}),h('p',{class:'muted',text:(s.city?s.city+', ':'')+s.country}),s.hidden?h('p',{class:'small err',text:'Your signature is hidden from the map by IBJSTUDIO. Please contact us if you think this is a mistake.'}):null]);
  var row=h('div',{class:'chips'}),ed=h('a',{class:'btn sm',href:'/map',text:'SEE IT AND CHANGE IT ON THE MAP'}),rm=h('button',{class:'btn ghost sm',type:'button',text:'Remove my signature'});
  rm.onclick=function(){if(!confirm('Remove your signature from the map? You can add it again any time.'))return;api('/api/vault/signature-remove',{method:'POST',body:{}}).then(function(r){if(r.s===200){me.signature=null;mapView()}})};
- row.appendChild(ed);row.appendChild(rm);box.appendChild(row);kids.push(box)}
+ row.appendChild(ed);if(!s.hidden){var shb=h('button',{class:'btn ghost sm',type:'button',text:'Share my signature'});shb.onclick=function(){shareOrCopy(location.origin+'/map','IBJers World Map','Find my signature on the IBJers World Map.','map_share','',shb)};row.appendChild(shb)}row.appendChild(rm);box.appendChild(row);kids.push(box)}
 kids.push(h('p',{class:'small muted'},[h('a',{href:'/map',text:'Explore the IBJers World Map'})]));shell('map',kids)}
-function history(){shell('history',[h('h2',{text:'My Purchase History'}),me.purchases.length?h('div',{class:'list'},me.purchases.map(function(p){return h('div',{style:'display:block'},[h('b',{text:fmtDate(p.at)+' · ₦'+Number(p.ngn).toLocaleString()}),h('p',{class:'muted small',style:'margin:.2rem 0',text:'Base price $'+Number(p.usd).toFixed(2)+' · paid in naira'}),h('p',{style:'margin:.2rem 0',text:p.items.map(function(i){return i.title}).join(', ')})])})):h('p',{class:'muted',text:'No purchases yet.'})])}
+function history(){shell('history',[h('h2',{text:'My Purchase History'}),me.purchases.length?h('div',{class:'list'},me.purchases.map(function(p){return h('div',{style:'display:block'},[h('b',{text:fmtDate(p.at)+' · '+(p.currency==='NGN'?'₦'+Number(p.ngn).toLocaleString():'$'+Number(p.charged!=null?p.charged:p.usd).toFixed(2))}),h('p',{class:'muted small',style:'margin:.2rem 0',text:'Base price $'+Number(p.usd).toFixed(2)+' · paid in '+(p.currency==='NGN'?'naira':'US dollars')}),h('p',{style:'margin:.2rem 0',text:p.items.map(function(i){return i.title}).join(', ')})])})):h('p',{class:'muted',text:'No purchases yet.'})])}
 function route(){if(!me)return;var r=(location.hash||'#overview').slice(1),p=r.split('/');
 if(p[0]==='prompt')return promptView(decodeURIComponent(p[1]||''));if(p[0]==='book')return bookView(decodeURIComponent(p[1]||''));if(p[0]==='read')return reader(decodeURIComponent(p[1]||''));
-({purchases:purchases,prompts:prompts,ai:aiList,books:books,id:idView,map:mapView,history:history}[p[0]]||overview)()}
+({purchases:purchases,prompts:prompts,ai:aiList,books:books,id:idView,achievements:achievementsView,referrals:referralsView,map:mapView,history:history}[p[0]]||overview)()}
+
+/* ---------- membership & referrals (Phase 1) ---------- */
+function track(type,ref){return api('/api/member/event',{method:'POST',body:{type:type,ref:ref||''}}).catch(function(){})}
+function shareOrCopy(url,title,text,evType,evRef,btn){var done=function(){track(evType,evRef)};if(navigator.share){navigator.share({title:title,text:text,url:url}).then(done).catch(function(){})}else{copy(url,btn);done()}}
+function usd(n){return '$'+Number(n||0).toFixed(2)}
+function bar(have,need){var p=need?Math.max(0,Math.min(100,Math.round(have/need*100))):0;return h('div',{class:'bar'},[h('i',{style:'width:'+p+'%'})])}
+function fmtVal(r){var f=function(v){return r.unit==='$'?usd(v):String(v)};return r.need==null?f(r.have)+' so far · amount to be announced':f(r.have)+' of '+f(r.need)}
+function reqRow(r){return h('div',{class:'req'+(r.done?' ok':'')},[h('div',{class:'rtop'},[h('span',{text:(r.done?'✓ ':'')+r.label}),h('span',{class:'muted small',text:fmtVal(r)})]),bar(r.have,r.need)])}
+function chk(list){return h('ul',{class:'chk'},list.map(function(a){return h('li',{class:a.done?'ok':''},[(a.done?'✓ ':'○ ')+a.label,h('small',{text:a.done?'Done':a.how})])}))}
+function explain(title,items,ordered){return h('div',{class:'how'},[h('h3',{text:title}),h(ordered?'ol':'ul',null,items.map(function(t){return h('li',{text:t})}))])}
+function errPanel(t,msg){shell(t,[h('h2',{text:t==='referrals'?'My Referrals':'My Achievements'}),h('p',{class:'panel muted',text:msg||'This section is not available right now. Please try again shortly.'})])}
+
+function achievementsView(){
+shell('achievements',[h('h2',{text:'My Achievements'}),h('p',{class:'muted',text:'Loading…'})]);
+Promise.all([api('/api/member/achievements'),api('/api/member/campaigns')]).then(function(rs){
+var x=rs[0];if(x.s===401)return signIn('Please sign in again.');if(x.s!==200)return errPanel('achievements',x.j&&x.j.error);
+var a=x.j,camps=(rs[1].j&&rs[1].j.campaigns)||[],kids=[h('h2',{text:'My Achievements'})];
+if(!a.level){kids.push(h('div',{class:'panel'},[h('h3',{text:'Your membership starts with your first purchase.'}),h('p',{class:'muted',text:'Once your first purchase is confirmed you become a Classic member and can start working towards the next levels. Everything you need to know is explained below.'})]))}
+else{var cur=h('div',{class:'panel'},[h('p',{class:'muted small',text:'Your membership level'}),h('h2',{text:a.levelLabel}),a.founding?h('span',{class:'found',text:'FOUNDING IBJER'}):null,
+h('p',{class:'muted',text:a.metrics.purchases+' successful purchase'+(a.metrics.purchases===1?'':'s')+' · '+usd(a.metrics.spendUsd)+' qualifying spending · '+a.metrics.ageDays+' days as a member'})]);kids.push(cur)}
+if(a.next){var n=a.next,box=h('div',{class:'panel'},[h('h3',{text:'Next level: '+n.label}),h('p',{class:'muted small',text:'You move up automatically when every requirement below is met at the same time.'})]);
+n.requirements.forEach(function(r){box.appendChild(reqRow(r))});
+if(n.waitingOnRules)box.appendChild(h('p',{class:'muted small',text:'Some requirements for this level, such as the exact spending and account-age amounts, are still being finalised by IBJSTUDIO. Your progress on everything else is tracked.'}));
+if(n.ready)box.appendChild(h('p',{text:'You have met every requirement. Your upgrade is applied automatically.'}));kids.push(box)}
+else if(a.level){kids.push(h('div',{class:'panel'},[h('h3',{text:'You are at the highest level.'}),h('p',{class:'muted',text:'IBJSTUDIO Favorite is our top membership level. Thank you for being part of the IBJers community.'})]))}
+/* campaigns */
+var cb=h('div',{class:'panel'},[h('h3',{text:'Official campaigns'})]);
+if(!camps.length)cb.appendChild(h('p',{class:'muted',text:'There are no open campaigns right now. When IBJSTUDIO opens one, it will appear here and joining it will count towards your activities.'}));
+camps.forEach(function(c){var row=h('div',{class:'row2'},[h('span',null,[h('b',{text:c.title}),h('small',{class:'muted',style:'display:block',text:(c.description||'')+' Ends '+fmtDate(c.endsAt)+'.'})])]);
+if(c.joined)row.appendChild(h('span',{class:'pill',text:'JOINED'}));else{var jb=h('button',{class:'btn sm',type:'button',text:'Join'});jb.onclick=function(){jb.disabled=true;api('/api/member/campaign-join',{method:'POST',body:{id:c.id}}).then(function(){achievementsView()})};row.appendChild(jb)}cb.appendChild(row)});
+kids.push(cb);
+/* all levels */
+kids.push(h('h3',{style:'margin:1.6rem 0 .4rem',text:'All membership levels'}));
+a.levels.forEach(function(L){var d=h('details',{class:'lvl'+(L.current?' cur':'')},[h('summary',null,[L.label,L.current?h('span',{class:'pill',text:'YOU ARE HERE'}):(L.reached?h('span',{class:'pill mute',text:'REACHED'}):null)])]);
+if(L.current)d.setAttribute('open','');
+d.appendChild(h('p',{class:'muted small',text:'To reach '+L.label+': '+L.minPurchases+(L.maxPurchases?'–'+L.maxPurchases:'+')+' successful purchases'+(L.rank>1?', plus the other requirements below, all met at the same time.':'.')}));
+L.requirements.forEach(function(r){d.appendChild(h('div',{class:'row2'},[h('span',{text:(r.done?'✓ ':'○ ')+r.label}),h('span',{class:'muted small',text:fmtVal(r)})]))});
+d.appendChild(h('p',{class:'muted small',style:'margin-top:1rem',text:L.rank<4?'Activities to complete while you are '+L.label+' (they count towards your next level):':'Activities for IBJSTUDIO Favorite members:'}));
+d.appendChild(chk(L.activities));kids.push(d)});
+kids.push(explain('How membership levels work',[
+'A successful purchase is one completed checkout, however many products are in it. Cancelled, failed or refunded orders do not count.',
+'To move up, you need to meet every requirement for the next level at the same time: purchases, qualifying spending, account age and the activities.',
+'Referral earnings that have become available can count towards qualifying spending. They never count as purchases, and are never counted twice.',
+'Activities are recorded automatically when you use the official buttons on this website, such as Download, Share and Join. You never need to report anything, and each activity only counts once, so you never repeat one you have already done.',
+'Levels never go down. Founding IBJer recognition is permanent and separate from your level: it is given to the first 100 qualifying customers and is never removed when you upgrade.',
+'Joining the IBJers World Map is optional, but creating your Map Signature is one of the activities for moving up from Classic.'],false));
+shell('achievements',kids)})}
+
+function referralsView(){
+shell('referrals',[h('h2',{text:'My Referrals'}),h('p',{class:'muted',text:'Loading…'})]);
+Promise.all([api('/api/member/referrals'),api('/api/catalog')]).then(function(rs){
+var x=rs[0];if(x.s===401)return signIn('Please sign in again.');if(x.s!==200)return errPanel('referrals',x.j&&x.j.error);
+var r=x.j,prods=((rs[1].j&&rs[1].j.products)||[]).filter(function(p){return p.slug}),kids=[h('h2',{text:'My Referrals'})];
+if(!r.code){kids.push(h('p',{class:'panel muted',text:'Your referral link is created when your first purchase is confirmed.'}))}
+else{var lb=h('div',{class:'panel'},[h('p',{class:'muted small',text:'Your personal referral link'}),h('div',{class:'linkbox',text:r.link})]),row=h('div',{class:'chips'}),cp=h('button',{class:'btn sm',type:'button',text:'Copy link'}),sh=h('button',{class:'btn ghost sm',type:'button',text:'Share'});
+cp.onclick=function(){copy(r.link,cp);track('referral_share')};sh.onclick=function(){shareOrCopy(r.link,'IBJSTUDIO','Join me at IBJSTUDIO.','referral_share','',sh)};row.appendChild(cp);row.appendChild(sh);lb.appendChild(row);kids.push(lb)}
+var st=h('div',{class:'stats'},[h('div',null,[h('b',{text:String(r.totals.referrals)}),h('small',{text:'Total referrals'})]),h('div',null,[h('b',{text:String(r.totals.successful)}),h('small',{text:'Successful'})]),h('div',null,[h('b',{text:String(r.totals.pending)}),h('small',{text:'Pending'})]),h('div',null,[h('b',{text:String(r.clicks)}),h('small',{text:'Link visits'})])]);kids.push(st);
+kids.push(h('div',{class:'panel'},[h('h3',{text:'Commissions'}),h('div',{class:'stats'},[h('div',null,[h('b',{text:usd(r.earnings.available)}),h('small',{text:'Available'})]),h('div',null,[h('b',{text:usd(r.earnings.pending)}),h('small',{text:'Pending ('+r.rules.holdDays+' days)'})]),h('div',null,[h('b',{text:usd(r.earnings.total)}),h('small',{text:'Total earned'})])]),h('p',{class:'muted small',text:'Withdrawals are not open yet. We will explain exactly how they work here before they open.'})]));
+if(r.code&&prods.length){var pb=h('div',{class:'panel'},[h('h3',{text:'Share a product'}),h('p',{class:'muted small',text:'Share a product with your referral link built in. If someone buys through it, you can earn a commission.'})]),q=h('input',{type:'search',placeholder:'Search products…','aria-label':'Search products'}),lst=h('div',{class:'list'});
+var draw=function(){lst.innerHTML='';var t=q.value.trim().toLowerCase();prods.filter(function(p){return !t||(p.t||'').toLowerCase().indexOf(t)>-1}).slice(0,8).forEach(function(p){var b=h('button',{class:'btn ghost sm',type:'button',text:'Share link'}),u=location.origin+'/r/'+r.code+'?to='+encodeURIComponent('/p/'+p.slug);b.onclick=function(){shareOrCopy(u,p.t,p.t+' at IBJSTUDIO','product_share',p.slug,b)};lst.appendChild(h('div',null,[h('span',{text:p.t}),b]))})};
+q.oninput=draw;draw();pb.appendChild(q);pb.appendChild(lst);kids.push(pb)}
+kids.push(h('h3',{style:'margin:1.6rem 0 .4rem',text:'My referrals'}));
+if(!r.referrals.length)kids.push(h('p',{class:'muted',text:'Nobody has bought through your link yet. When they do, they will appear here.'}));
+r.referrals.forEach(function(p){kids.push(h('div',{class:'row2'},[h('span',{text:p.who+' · joined '+fmtDate(p.joinedAt)}),h('span',{class:'pill'+(p.status==='successful'?'':' mute'),text:p.status==='successful'?'SUCCESSFUL':'PENDING'})]))});
+kids.push(h('h3',{style:'margin:1.6rem 0 .4rem',text:'Commission history'}));
+if(!r.history.length)kids.push(h('p',{class:'muted',text:'No commissions yet. A referral earns commission once the person you referred has spent '+usd(r.rules.qualifyUsd)+' in total.'}));
+r.history.forEach(function(c){var lab=c.status==='available'?'Available':c.status==='reversed'?'Cancelled':'Pending until '+fmtDate(c.availableAt);kids.push(h('div',{class:'row2'},[h('span',null,[h('b',{text:usd(c.amount)}),h('small',{class:'muted',style:'display:block',text:fmtDate(c.at)+' · order '+c.orderRef+' · '+usd(c.base)+' × '+c.rate+'%'})]),h('span',{class:'pill'+(c.status==='available'?'':' mute'),text:lab.toUpperCase()})]))});
+kids.push(explain('How Referrals Work',[
+'Your referral link is your personal link. When someone opens it, we remember that you sent them.',
+'Share it with the Copy link and Share buttons above, or share a specific product with your link built in.',
+'If the person buys within '+r.rules.linkDays+' days of opening your link, that purchase is linked to you. A person can only be linked to one IBJer, the first whose link led to a purchase, and you cannot refer yourself.',
+'A referral becomes successful once the person you referred has spent '+usd(r.rules.qualifyUsd)+' or more in total on IBJSTUDIO. That can be one purchase of '+usd(r.rules.qualifyUsd)+' or more, or several purchases that add up to it.',
+'Once a referral is successful, you earn '+r.rules.ratePercent+'% of the price of every eligible purchase they make, including the ones that added up to '+usd(r.rules.qualifyUsd)+' and all their future purchases. Cancelled, failed and refunded orders earn nothing.',
+'Each commission stays pending for '+r.rules.holdDays+' days after the payment is confirmed, so refunds and checks can be completed. After that it becomes available.',
+'Withdrawals are not open yet. We will explain how they work, and show any fee before you confirm, before they open.'],true));
+shell('referrals',kids)})}
 function load(){api('/api/vault/me').then(function(x){if(x.s===200){me=x.j;out.hidden=false;route()}else{me=null;signIn()}})}
 out.onclick=function(){api('/api/vault/logout',{method:'POST',body:{}}).then(function(){me=null;location.hash='';signIn()})};
 addEventListener('hashchange',route);
