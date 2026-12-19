@@ -1650,7 +1650,7 @@ async function adminAudit({ env }, url) {
 
 // ---------- Media: watermark, uploaded pictures, and optional R2 storage (videos and original files) ----------
 const WM_POS = ['bottom-right', 'bottom-left', 'bottom-center', 'top-right', 'top-left', 'top-center', 'center'];
-const WM_DEFAULT = { position: 'bottom-right', size: 22, opacity: 85, margin: 3, text: 'IBJ STUDIO' };
+const WM_DEFAULT = { position: 'bottom-right', size: 22, opacity: 85, margin: 3, text: 'IBJ STUDIO', style: 'tiled' };
 const R2_RATES = { storagePerGbMonth: 0.015, classAPerMillion: 4.5, classBPerMillion: 0.36, freeStorageGb: 10, freeClassA: 1000000, freeClassB: 10000000 };
 const IMG_SIG = { 'image/jpeg': '/9j/', 'image/png': 'iVBOR', 'image/webp': 'UklGR' };
 const b64ok = (data, mime, max) => !!IMG_SIG[mime] && typeof data === 'string' && data.startsWith(IMG_SIG[mime]) && /^[A-Za-z0-9+/=]+$/.test(data) && data.length <= max;
@@ -1670,7 +1670,8 @@ function wmClean(sIn) {
   if (size === null || opacity === null || margin === null) return { error: 'Size must be 8 to 50, opacity 15 to 100 and margin 1 to 8.' };
   const text = clean(sIn.text, 30) || WM_DEFAULT.text;
   if (!/^[\p{L}\p{N} ._&'-]{1,30}$/u.test(text)) return { error: 'The text watermark can use letters, numbers and simple punctuation.' };
-  return { out: { position: sIn.position, size, opacity, margin, text } };
+  const style = sIn.style === 'corner' ? 'corner' : 'tiled';
+  return { out: { position: sIn.position, size, opacity, margin, text, style } };
 }
 async function watermarkPublic({ env }) {
   const settings = await getSetting(env, 'watermark_settings', WM_DEFAULT);
