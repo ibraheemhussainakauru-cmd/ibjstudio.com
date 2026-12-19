@@ -232,12 +232,24 @@ $('au_q').onchange=loadActivity;
 /* ---------- Media: watermark, picture library, uploads ---------- */
 var WM={settings:{position:'bottom-right',size:22,opacity:85,margin:3,text:'IBJ STUDIO'},img:null,url:null,r2:{bound:false,enabled:false}};
 function loadWm(){return api('/api/watermark').then(function(x){if(x.s!==200)return;WM.settings=x.j.settings;WM.url=x.j.url;return new Promise(function(res){if(!x.j.url){WM.img=null;return res()}var im=new Image();im.onload=function(){WM.img=im;res()};im.onerror=function(){WM.img=null;res()};im.src=x.j.url})})}
-function drawWm(ctx,W,H,s,img){var m=W*s.margin/100,w=W*s.size/100,h,f;
- if(img){h=w*(img.naturalHeight||img.height)/(img.naturalWidth||img.width)}else{ctx.font='600 100px Georgia, serif';var tw=ctx.measureText(s.text).width||1;f=100*w/tw;h=f*1.05;ctx.font='600 '+f+'px Georgia, serif'}
- var p=s.position,x=p.indexOf('left')>-1?m:p.indexOf('right')>-1?W-w-m:(W-w)/2,y=p.indexOf('top')>-1?m:p.indexOf('bottom')>-1?H-h-m:(H-h)/2;
- ctx.save();ctx.globalAlpha=s.opacity/100;
- if(img)ctx.drawImage(img,x,y,w,h);else{ctx.textBaseline='top';ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=Math.max(2,W*.004);ctx.fillStyle='#f1dfae';ctx.fillText(s.text,x,y)}
+function wmLetters(ctx,f){if('letterSpacing' in ctx)ctx.letterSpacing=(f*0.1)+'px'}
+function wmTextWidth(ctx,text,f){ctx.font='700 '+f+'px Montserrat, "Helvetica Neue", Arial, sans-serif';wmLetters(ctx,f);return ctx.measureText(text).width||1}
+function drawTiled(ctx,W,H,s,img){
+ var tw=Math.max(W*.26,Math.min(W*.62,W*s.size/100*2.4)),f=0,th;
+ if(img){th=tw*(img.naturalHeight||img.height)/(img.naturalWidth||img.width)}else{f=100*tw/wmTextWidth(ctx,s.text,100);th=f}
+ var gx=tw*1.45,gy=Math.max(th*3.1,tw*.78),D=Math.hypot(W,H),rows=Math.ceil(D/gy/2)+2,cols=Math.ceil(D/gx/2)+2;
+ ctx.save();ctx.translate(W/2,H/2);ctx.rotate(-Math.PI/6);
+ ctx.globalAlpha=Math.min(.45,Math.max(.12,s.opacity/100*.34));
+ if(!img){ctx.font='700 '+f+'px Montserrat, "Helvetica Neue", Arial, sans-serif';wmLetters(ctx,f);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffffff';ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=Math.max(2,W*.003)}
+ for(var r=-rows;r<=rows;r++){for(var c=-cols;c<=cols;c++){var x=c*gx+(Math.abs(r)%2?gx/2:0),y=r*gy;if(img)ctx.drawImage(img,x-tw/2,y-th/2,tw,th);else ctx.fillText(s.text,x,y)}}
  ctx.restore()}
+function drawCorner(ctx,W,H,s,img,small){var m=W*s.margin/100,w=W*(small?Math.min(s.size,22)*.8:s.size)/100,h,f;
+ if(img){h=w*(img.naturalHeight||img.height)/(img.naturalWidth||img.width)}else{f=100*w/wmTextWidth(ctx,s.text,100);h=f*1.05}
+ var p=s.position,x=p.indexOf('left')>-1?m:p.indexOf('right')>-1?W-w-m:(W-w)/2,y=p.indexOf('top')>-1?m:p.indexOf('bottom')>-1?H-h-m:(H-h)/2;
+ ctx.save();ctx.globalAlpha=small?Math.min(1,s.opacity/100+.1):s.opacity/100;
+ if(img)ctx.drawImage(img,x,y,w,h);else{ctx.font='700 '+f+'px Montserrat, "Helvetica Neue", Arial, sans-serif';wmLetters(ctx,f);ctx.textBaseline='top';ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=Math.max(2,W*.004);ctx.fillStyle='#ffffff';ctx.fillText(s.text,x,y)}
+ ctx.restore()}
+function drawWm(ctx,W,H,s,img){var tiled=s.style!=='corner';if(tiled)drawTiled(ctx,W,H,s,img);drawCorner(ctx,W,H,s,img,tiled)}
 window.IBJMedia={drawWm:drawWm};
 function fileDataUrl(file){return new Promise(function(res,rej){var rd=new FileReader();rd.onload=function(){res(rd.result)};rd.onerror=function(){rej(new Error('That file could not be read.'))};rd.readAsDataURL(file)})}
 function loadImageFrom(src){return new Promise(function(res,rej){var im=new Image();im.onload=function(){res(im)};im.onerror=function(){rej(new Error('That picture could not be opened.'))};im.src=src})}
@@ -257,9 +269,10 @@ function drawMedia(list){var box=$('media');box.innerHTML='';
  function paint(){var c=$('wm_prev'),x=c.getContext('2d');var g=x.createLinearGradient(0,0,c.width,c.height);g.addColorStop(0,'#33506b');g.addColorStop(.5,'#8a7a62');g.addColorStop(1,'#2b2b2b');x.fillStyle=g;x.fillRect(0,0,c.width,c.height);if(WM.sample){var k=Math.min(c.width/WM.sample.width,c.height/WM.sample.height);x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.drawImage(WM.sample,0,0,WM.sample.width*k,WM.sample.height*k);drawWm(x,WM.sample.width*k,WM.sample.height*k,S,WM.img)}else drawWm(x,c.width,c.height,S,WM.img);$('wm_status').textContent=WM.img?'Official watermark file: uploaded.':'No watermark file uploaded: the text "'+S.text+'" is used.'}
  function slider(label,key,lo,hi){var row=el('div','sl'),l=el('span','muted small',label),i=el('input');i.type='range';i.min=lo;i.max=hi;i.step='1';i.id='wm_'+key;i.value=S[key];var v=el('span','small',S[key]);i.oninput=function(){S[key]=Number(i.value);v.textContent=i.value;paint()};row.appendChild(l);row.appendChild(i);row.appendChild(v);box.appendChild(row)}
  var pos=el('select');pos.id='wm_position';[['bottom-right','Bottom right'],['bottom-left','Bottom left'],['bottom-center','Bottom centre'],['top-right','Top right'],['top-left','Top left'],['top-center','Top centre'],['center','Centre']].forEach(function(o){var op=el('option',null,o[1]);op.value=o[0];pos.appendChild(op)});pos.value=S.position;pos.onchange=function(){S.position=pos.value;paint()};
+ var stl=el('label','muted small','Watermark style');box.appendChild(stl);var sty=el('select');sty.id='wm_style';[['tiled','All over the picture (repeating, with a small mark in the corner)'],['corner','Corner only']].forEach(function(o){var op=el('option',null,o[1]);op.value=o[0];sty.appendChild(op)});S.style=S.style==='corner'?'corner':'tiled';sty.value=S.style;sty.onchange=function(){S.style=sty.value;paint()};box.appendChild(sty);
  var pl=el('label','muted small','Position');box.appendChild(pl);box.appendChild(pos);
  slider('Size (% of width)','size',8,50);slider('Opacity','opacity',15,100);slider('Margin','margin',1,8);
- var tl=el('label','muted small','Text to use when there is no watermark file');box.appendChild(tl);var ti=el('input');ti.id='wm_text';ti.maxLength=30;ti.value=S.text;ti.style.maxWidth='320px';ti.oninput=function(){S.text=ti.value;paint()};box.appendChild(ti);
+ var tl=el('label','muted small','Text to use when there is no watermark file (repeated across the picture)');box.appendChild(tl);var ti=el('input');ti.id='wm_text';ti.maxLength=30;ti.value=S.text;ti.style.maxWidth='320px';ti.oninput=function(){S.text=ti.value;paint()};box.appendChild(ti);
  var row=el('div','row'),sv=el('button','btn go','Save watermark settings');sv.type='button';sv.id='wm_save';row.appendChild(sv);
  var up=el('input');up.type='file';up.accept='image/png,image/webp';up.id='wm_file';var ub=el('button','btn','Upload or replace watermark file');ub.type='button';ub.onclick=function(){up.click()};up.style.display='none';row.appendChild(ub);row.appendChild(up);
  var rm=el('button','btn','Remove watermark file');rm.type='button';rm.id='wm_remove';row.appendChild(rm);box.appendChild(row);
