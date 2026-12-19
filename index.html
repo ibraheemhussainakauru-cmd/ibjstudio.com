@@ -344,6 +344,18 @@ footer{padding-bottom:6.5rem}
 <meta name="twitter:description" content="AI films, ads and campaigns for businesses, plus picture and video prompts, stories and digital books for creators.">
 <meta name="twitter:image" content="https://ibjstudio.com/og-image.jpg">
 <meta name="theme-color" content="#0b0b0b">
+<style id="lib-css">
+.libgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:1rem;margin:1.4rem 0}.libgrid:empty{display:none}
+.lib-card{background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.lib-cover{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#111}
+.lib-ph{display:flex;align-items:flex-end;padding:.9rem;font-family:Fraunces,Georgia,serif;font-size:1.05rem;line-height:1.2;color:#fff}
+.lib-novel{background:linear-gradient(160deg,#5a2a8a,#150a2a)}.lib-story{background:linear-gradient(160deg,#8a3a1c,#1f0d06)}.lib-pack{background:linear-gradient(160deg,#1c6a8a,#06161f)}
+.lib-body{padding:.8rem .9rem 1rem;display:flex;flex-direction:column;gap:.35rem;flex:1}
+.lib-type{font-size:.65rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+.lib-card h3{margin:.1rem 0;font-size:1.02rem;line-height:1.25}.lib-by{margin:0;font-size:.8rem;color:var(--mute)}
+.lib-desc{margin:0;font-size:.82rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}.lib-desc.open{display:block;-webkit-line-clamp:unset}
+.lib-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding-top:.6rem}.lib-foot b{font-family:Fraunces,Georgia,serif;font-weight:400;font-size:1.1rem}
+</style>
 </head>
 <body>
 <div class="hero">
@@ -801,6 +813,22 @@ addEventListener('hashchange',route);route()})();
   wrap.appendChild(o)}
  function scan(){var vs=document.querySelectorAll('#pbody video[src^="/api/media"]');if(!vs.length)return;if(wm){vs.forEach(place);return}queue=vs;if(asked)return;asked=true;try{fetch('/api/watermark').then(function(r){return r.ok?r.json():null}).then(function(j){wm=j||{settings:null};document.querySelectorAll('#pbody video[src^="/api/media"]').forEach(place)}).catch(function(){})}catch(e){}}
  var host=document.getElementById('pbody');if(host)try{new MutationObserver(scan).observe(host,{childList:true,subtree:true})}catch(e){}scan();
+})();
+</script>
+<script>
+(function(){
+ var LABEL={novel:'Novel',story:'Story',pack:'Creator pack'};
+ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+ function card(it){
+  var cover=it.img?'<img class="lib-cover" src="'+esc(it.img)+'" alt="Cover of '+esc(it.t)+'" loading="lazy">':'<div class="lib-cover lib-ph lib-'+esc(it.type)+'"><span>'+esc(it.t)+'</span></div>';
+  return '<article class="lib-card">'+cover+'<div class="lib-body"><span class="lib-type">'+esc(LABEL[it.type]||'')+'</span><h3>'+esc(it.t)+'</h3>'+(it.by?'<p class="lib-by">by '+esc(it.by)+'</p>':'')+'<p class="muted lib-desc">'+esc(it.d)+'</p><div class="lib-foot"><b>$'+Number(it.p).toFixed(2)+'</b><button class="btn add" type="button" data-id="'+esc(it.id)+'" data-t="'+esc(it.t)+'" data-p="'+Number(it.p)+'">Add to cart</button></div></div></article>'}
+ function apply(j){var by={};(j.items||[]).forEach(function(it){(by[it.h]=by[it.h]||[]).push(it)});
+  Object.keys(by).forEach(function(h){var sec=document.getElementById(h);if(!sec)return;var g=sec.querySelector('.libgrid');
+   if(!g){g=document.createElement('div');g.className='libgrid';var a=sec.querySelector('.opts')||sec.querySelector('.ntiles')||sec.querySelector('.subs');if(a)a.parentNode.insertBefore(g,a);else sec.appendChild(g)}
+   g.innerHTML=by[h].map(card).join('');
+   Array.prototype.forEach.call(sec.querySelectorAll('p.muted.small'),function(p){if(/arrive soon/i.test(p.textContent))p.hidden=true})})}
+ document.addEventListener('click',function(e){var d=e.target.closest&&e.target.closest('.lib-desc');if(d)d.classList.toggle('open')});
+ try{fetch('/api/library').then(function(r){return r.ok?r.json():null}).then(function(j){if(j)apply(j)}).catch(function(){})}catch(e){}
 })();
 </script>
 </body></html>
