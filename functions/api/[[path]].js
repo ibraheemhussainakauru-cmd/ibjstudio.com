@@ -1648,116 +1648,10 @@ async function adminAudit({ env }, url) {
   return json({ entries: rows.slice(0, 300) });
 }
 
-
-// ---------- Library: novels, stories and creator packs you add yourself from Admin ----------
-// Each item is a normal product (kind 'book', source 'library') plus a row in `books`, so checkout, payment, the
-// Vault reader and the PDF download work exactly like the existing novel. Buyers keep access to anything they paid for.
-const LIB_TYPES = {
-  novel: { label: 'Novel', hubs: [['n-novels-dark-fantasy-romance', 'Dark fantasy romance (18+)'], ['n-novels-fantasy-adventure', 'Fantasy adventure'], ['n-novels-folktale-novellas', 'Folktale novellas']] },
-  story: { label: 'Story', hubs: [['n-vault-anime', 'Anime'], ['n-vault-cartoon', 'Cartoon'], ['n-vault-african-tales', 'African tales'], ['n-vault-african-tales-hausa', 'African tales: Hausa'], ['n-vault-african-tales-yoruba', 'African tales: Yoruba'], ['n-vault-african-tales-igbo', 'African tales: Igbo'], ['n-vault-african-tales-fulani', 'African tales: Fulani'], ['n-vault-romance', 'Romance'], ['n-vault-drama', 'Drama'], ['n-vault-horror', 'Horror'], ['n-vault-action', 'Action'], ['n-vault-comedy', 'Comedy'], ['n-vault-sci-fi', 'Sci-fi'], ['n-vault-thriller', 'Thriller'], ['n-vault-fantasy', 'Fantasy'], ['n-vault-mystery', 'Mystery'], ['n-vault-adventure', 'Adventure'], ['n-vault-kids-and-faith', 'Kids and Faith'], ['n-vault-business-stories', 'Business stories']] },
-  pack: { label: 'Creator pack', hubs: [['n-creators-faceless-channels', 'Faceless channels'], ['n-creators-faith-and-reminders', 'Faith and reminders'], ['n-creators-kids-content', 'Kids content'], ['n-creators-african-history-and-culture', 'African history and culture'], ['n-creators-business-and-money-tips', 'Business and money tips'], ['n-creators-motivation', 'Motivation'], ['n-creators-ai-and-tech-tips', 'AI and tech tips'], ['n-creators-food-and-recipes', 'Food and recipes'], ['n-creators-beauty-and-skincare', 'Beauty and skincare'], ['n-creators-fitness-and-wellness', 'Fitness and wellness'], ['n-creators-storytime-and-folktales', 'Storytime and folktales'], ['n-creators-fashion-and-style', 'Fashion and style']] },
-};
-const LEGACY_BOOKS = Object.keys(CATALOG).filter((id) => isBook(id));
-async function libraryPublic({ env }) {
-  let rows = [];
-  try { rows = (await env.DB.prepare("SELECT p.id,p.title,p.description,p.price_usd,p.hub,p.niche,p.sort,p.updated_at,b.author,b.cover FROM products p LEFT JOIN books b ON b.product_id=p.id WHERE p.source='library' AND p.status='published' ORDER BY p.sort DESC,p.updated_at DESC LIMIT 400").all()).results; } catch { rows = []; }
-  const items = rows.map((r) => ({ id: r.id, t: r.title, d: r.description || '', p: r.price_usd, h: r.hub, type: r.niche, by: r.author || '', img: r.cover ? r.cover + (r.cover.startsWith('/api/img') ? (r.cover.includes('?') ? '&' : '?') + 'v=' + r.updated_at : '') : '' }));
-  return json({ items }, 200, { 'cache-control': 'public, max-age=30' });
-}
-async function paidCount(env, id) {
-  const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE status='paid' AND items LIKE ?").bind('%"' + id + '"%').first();
-  return r ? r.n : 0;
-}
-async function adminLibrary(ctx) {
-  const { request, env } = ctx;
-  const types = Object.fromEntries(Object.entries(LIB_TYPES).map(([k, v]) => [k, { label: v.label, hubs: v.hubs }]));
-  if (request.method === 'GET') {
-    const rows = (await env.DB.prepare("SELECT p.id,p.title,p.description,p.price_usd,p.hub,p.niche,p.status,p.updated_at,b.author,b.cover,LENGTH(b.body) AS chars,(b.pdf_b64 IS NOT NULL AND b.pdf_b64<>'') AS pdf FROM products p LEFT JOIN books b ON b.product_id=p.id WHERE p.source='library' AND p.status<>'deleted' ORDER BY p.updated_at DESC").all()).results;
-    const items = [];
-    for (const r of rows) items.push({ id: r.id, title: r.title, description: r.description, price: r.price_usd, hub: r.hub, type: r.niche, status: r.status, author: r.author || '', cover: r.cover || '', chars: r.chars || 0, pdf: !!r.pdf, sold: await paidCount(env, r.id), updatedAt: r.updated_at });
-    const legacy = [];
-    for (const id of LEGACY_BOOKS) {
-      const r = await env.DB.prepare('SELECT status FROM products WHERE id=?').bind(id).first();
-      if (r && r.status === 'deleted') continue;
-      legacy.push({ id, title: CATALOG[id].t, price: CATALOG[id].p, status: r ? r.status : 'published', sold: await paidCount(env, id) });
-    }
-    return json({ types, items, legacy });
-  }
-  const b = await readJSON(request, 2800000);
-  if (!b) return json({ error: 'Bad request' }, 400);
-  const now = Date.now();
-  const act = String(b.action || '');
-
-  if (act === 'save') {
-    const type = LIB_TYPES[b.type] ? String(b.type) : '';
-    if (!type) return json({ error: 'Choose what you are adding: a novel, a story or a creator pack.' }, 400);
-    const hub = LIB_TYPES[type].hubs.find((h) => h[0] === b.hub);
-    if (!hub) return json({ error: 'Choose a category from the list.' }, 400);
-    const title = clean(b.title, 120);
-    if (title.length < 3) return json({ error: 'Add a title (at least 3 letters).' }, 400);
-    const description = clean(b.description, 3000);
-    const cents = Math.round(Number(b.price) * 100);
-    if (!Number.isInteger(cents) || cents < 100 || cents > 99900) return json({ error: 'Price must be between $1.00 and $999.00.' }, 400);
-    const status = b.status === 'hidden' ? 'hidden' : 'published';
-    const author = clean(b.author, 120);
-    const text = typeof b.text === 'string' ? b.text.slice(0, 900000) : null;
-    let pdf = null;
-    if (typeof b.pdf_b64 === 'string' && b.pdf_b64) {
-      if (b.pdf_b64.length > 1400000 || !/^[A-Za-z0-9+/=]+$/.test(b.pdf_b64)) return json({ error: 'That PDF is too large (about 1 MB at most) or not valid. Use the text instead, or a smaller PDF.' }, 400);
-      pdf = b.pdf_b64;
-    }
-    let id = clean(b.id, 120), existing = null;
-    if (id) {
-      existing = await env.DB.prepare("SELECT id FROM products WHERE id=? AND source='library'").bind(id).first();
-      if (!existing) return json({ error: 'Item not found.' }, 404);
-    } else {
-      const base = (slugify(title).slice(0, 44) || 'item');
-      for (let i = 0; i < 5 && !id; i++) { const c = base + '-' + rand(2) + '-book-' + cents; if (!(await env.DB.prepare('SELECT 1 AS x FROM products WHERE id=? OR slug=?').bind(c, c).first())) id = c; }
-      if (!id) return json({ error: 'Could not create the item. Please try again.' }, 500);
-    }
-    const prev = await env.DB.prepare('SELECT body,pdf_b64,cover FROM books WHERE product_id=?').bind(id).first();
-    const bodyFinal = text !== null ? text : (prev ? prev.body || '' : '');
-    const pdfFinal = pdf || (prev ? prev.pdf_b64 : null);
-    if (status === 'published' && !bodyFinal.trim() && !pdfFinal) return json({ error: 'Add the text or a PDF before publishing. This is what buyers receive after they pay.' }, 400);
-    let cover = typeof b.cover === 'string' ? clean(b.cover, 300) : (prev ? prev.cover || '' : '');
-    if (!cover) { try { const im = await env.DB.prepare('SELECT 1 AS x FROM site_images WHERE id=?').bind('book-' + id).first(); if (im) cover = '/api/img?id=book-' + id; } catch { /* no picture yet */ } }
-    if (existing) {
-      await env.DB.prepare('UPDATE products SET title=?,description=?,price_usd=?,hub=?,niche=?,status=?,updated_at=? WHERE id=?').bind(title, description, cents / 100, hub[0], type, status, now, id).run();
-    } else {
-      await env.DB.prepare("INSERT INTO products(id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source,created_at,updated_at) VALUES(?,?,?,?,?,'book',?,?,?,'','','','',?,'library',?,?)").bind(id, id, title, description, cents / 100, hub[0], type, status, now, now, now).run();
-    }
-    await env.DB.prepare('INSERT INTO books(product_id,title,author,blurb,cover,body,pdf_b64,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(product_id) DO UPDATE SET title=excluded.title,author=excluded.author,blurb=excluded.blurb,cover=excluded.cover,body=excluded.body,pdf_b64=excluded.pdf_b64,updated_at=excluded.updated_at').bind(id, title, author, description, cover, bodyFinal, pdfFinal, now).run();
-    await audit(env, request, 'library.save', id, type + ' ' + status).catch(() => {});
-    return json({ ok: true, id, created: !existing });
-  }
-
-  if (act === 'status' || act === 'delete') {
-    const id = clean(b.id, 120);
-    const lib = await env.DB.prepare("SELECT id,source FROM products WHERE id=?").bind(id).first();
-    const legacy = LEGACY_BOOKS.includes(id);
-    if (!(lib && lib.source === 'library') && !legacy) return json({ error: 'Item not found.' }, 404);
-    if (act === 'status') {
-      const st = b.status === 'hidden' ? 'hidden' : 'published';
-      if (lib) await env.DB.prepare('UPDATE products SET status=?,updated_at=? WHERE id=?').bind(st, now, id).run();
-      else await env.DB.prepare("INSERT INTO products(id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source,created_at,updated_at) VALUES(?,?,?,'',?,'book','n-novels-dark-fantasy-romance','novel',?,'','','','',0,'admin',?,?)").bind(id, id, CATALOG[id].t, CATALOG[id].p, st, now, now).run();
-      await audit(env, request, 'library.status', id, st).catch(() => {});
-      return json({ ok: true });
-    }
-    const n = await paidCount(env, id);
-    if (n > 0) return json({ error: n + ' customer' + (n === 1 ? ' has' : 's have') + ' already bought this, so it cannot be deleted. Hide it from sale instead; they keep their access.' }, 409);
-    if (lib) await env.DB.prepare("UPDATE products SET status='deleted',updated_at=? WHERE id=?").bind(now, id).run();
-    else await env.DB.prepare("INSERT INTO products(id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source,created_at,updated_at) VALUES(?,?,?,'',?,'book','n-novels-dark-fantasy-romance','novel','deleted','','','','',0,'admin',?,?)").bind(id, id, CATALOG[id].t, CATALOG[id].p, now, now).run();
-    await env.DB.prepare('DELETE FROM books WHERE product_id=?').bind(id).run();
-    try { await env.DB.prepare('DELETE FROM site_images WHERE id=?').bind('book-' + id).run(); } catch { /* no picture */ }
-    await audit(env, request, 'library.delete', id, '').catch(() => {});
-    return json({ ok: true });
-  }
-  return json({ error: 'Unknown action' }, 400);
-}
-
 // ---------- Media: watermark, uploaded pictures, and optional R2 storage (videos and original files) ----------
 const WM_POS = ['bottom-right', 'bottom-left', 'bottom-center', 'top-right', 'top-left', 'top-center', 'center'];
-const WM_DEFAULT = { position: 'bottom-right', size: 22, opacity: 85, margin: 3, text: 'IBJ STUDIO', style: 'tiled' };
+const WM_STYLES = ['both', 'tile', 'corner'];
+const WM_DEFAULT = { style: 'both', position: 'bottom-right', size: 17, opacity: 90, margin: 3, text: 'IBJSTUDIO', tileSize: 26, tileOpacity: 32, tileAngle: -25, tileGap: 1.7, tileFile: false };
 const R2_RATES = { storagePerGbMonth: 0.015, classAPerMillion: 4.5, classBPerMillion: 0.36, freeStorageGb: 10, freeClassA: 1000000, freeClassB: 10000000 };
 const IMG_SIG = { 'image/jpeg': '/9j/', 'image/png': 'iVBOR', 'image/webp': 'UklGR' };
 const b64ok = (data, mime, max) => !!IMG_SIG[mime] && typeof data === 'string' && data.startsWith(IMG_SIG[mime]) && /^[A-Za-z0-9+/=]+$/.test(data) && data.length <= max;
@@ -1771,14 +1665,17 @@ async function setSetting(env, key, obj) {
 async function r2Ready(env) { if (!env.R2) return false; const st = await getSetting(env, 'r2_settings', { enabled: false, ackAt: 0 }); return !!st.enabled && st.ackAt > 0; }
 function wmClean(sIn) {
   if (!sIn || typeof sIn !== 'object') return { error: 'Missing watermark settings.' };
+  const style = sIn.style === undefined ? 'both' : sIn.style;
+  if (!WM_STYLES.includes(style)) return { error: 'Choose a watermark style from the list.' };
   if (!WM_POS.includes(sIn.position)) return { error: 'Choose a watermark position from the list.' };
-  const num = (v, lo, hi) => { const n = Number(v); return isFinite(n) && n >= lo && n <= hi ? Math.round(n * 10) / 10 : null; };
+  const num = (v, lo, hi, d) => { if (v === undefined || v === null || v === '') return d; const n = Number(v); return isFinite(n) && n >= lo && n <= hi ? Math.round(n * 10) / 10 : null; };
   const size = num(sIn.size, 8, 50), opacity = num(sIn.opacity, 15, 100), margin = num(sIn.margin, 1, 8);
-  if (size === null || opacity === null || margin === null) return { error: 'Size must be 8 to 50, opacity 15 to 100 and margin 1 to 8.' };
+  if (size === null || opacity === null || margin === null || size === undefined) return { error: 'Corner mark: size must be 8 to 50, opacity 15 to 100 and margin 1 to 8.' };
+  const tileSize = num(sIn.tileSize, 6, 45, WM_DEFAULT.tileSize), tileOpacity = num(sIn.tileOpacity, 8, 70, WM_DEFAULT.tileOpacity), tileAngle = num(sIn.tileAngle, -60, 60, WM_DEFAULT.tileAngle), tileGap = num(sIn.tileGap, 1.1, 4, WM_DEFAULT.tileGap);
+  if (tileSize === null || tileOpacity === null || tileAngle === null || tileGap === null) return { error: 'All-over pattern: size 6 to 45, opacity 8 to 70, angle -60 to 60 and spacing 1.1 to 4.' };
   const text = clean(sIn.text, 30) || WM_DEFAULT.text;
-  if (!/^[\p{L}\p{N} ._&'-]{1,30}$/u.test(text)) return { error: 'The text watermark can use letters, numbers and simple punctuation.' };
-  const style = sIn.style === 'corner' ? 'corner' : 'tiled';
-  return { out: { position: sIn.position, size, opacity, margin, text, style } };
+  if (!/^[\p{L}\p{N} ._&'-]{1,30}$/u.test(text)) return { error: 'The watermark text can use letters, numbers and simple punctuation.' };
+  return { out: { style, position: sIn.position, size, opacity, margin, text, tileSize, tileOpacity, tileAngle, tileGap, tileFile: sIn.tileFile === true } };
 }
 async function watermarkPublic({ env }) {
   const settings = await getSetting(env, 'watermark_settings', WM_DEFAULT);
@@ -1931,7 +1828,6 @@ export async function onRequest(ctx) {
     if (path === '/api/chat/send' && m === 'POST') return await chatSend(ctx);
     if (path === '/api/chat/messages' && m === 'GET') return await chatMessages(ctx, url);
     if (path === '/api/catalog' && m === 'GET') return await catalogPublic(ctx);
-    if (path === '/api/library' && m === 'GET') return await libraryPublic(ctx);
     if (path === '/api/watermark' && m === 'GET') return await watermarkPublic(ctx);
     if (path === '/api/media' && (m === 'GET' || m === 'HEAD')) return await serveMedia(ctx, url);
     if (path === '/api/reviews' && m === 'GET') return await reviewsPublic(ctx);
@@ -1973,7 +1869,6 @@ export async function onRequest(ctx) {
       if (path === '/api/admin/media-delete' && m === 'POST') return await mediaDelete(ctx);
       if (path === '/api/admin/video' && m === 'PUT') return await videoUpload(ctx);
       if (path === '/api/admin/storage' && (m === 'GET' || m === 'POST')) return await adminStorage(ctx);
-      if (path === '/api/admin/library' && (m === 'GET' || m === 'POST')) return await adminLibrary(ctx);
       if (path === '/api/admin/products' && (m === 'GET' || m === 'POST')) return await adminProducts(ctx, url);
       if (path === '/api/admin/product-info' && m === 'GET') return await adminProductInfo(ctx, url);
       if (path === '/api/admin/audit' && m === 'GET') return await adminAudit(ctx, url);
