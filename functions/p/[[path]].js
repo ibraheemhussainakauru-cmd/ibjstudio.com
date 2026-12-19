@@ -77,7 +77,7 @@ function notFound() {
 // Products come from the database when it has them; the built-in list is the fallback. Hidden, archived and deleted products get no page.
 async function loadProducts(env) {
   let rows = [];
-  try { rows = (await env.DB.prepare('SELECT id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,poster,created_at FROM products').all()).results; } catch { rows = []; }
+  try { rows = (await env.DB.prepare('SELECT id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,poster,created_at FROM products WHERE source<>\'library\'').all()).results; } catch { rows = []; }
   if (!rows.length) return BASE;
   const over = new Map(rows.map((r) => [r.id, r]));
   const map = (r) => ({ id: r.id, slug: r.slug, t: r.title, p: r.price_usd, d: r.description || '', k: r.kind, n: r.niche, h: r.hub, img: r.image || r.poster || '', alt: r.alt || r.title });
