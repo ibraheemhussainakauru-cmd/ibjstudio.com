@@ -1511,7 +1511,7 @@ async function soldCount(env, id) {
 }
 async function catalogPublic({ env }) {
   let rows = [];
-  try { rows = (await env.DB.prepare('SELECT id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source FROM products').all()).results; } catch { /* table not created yet */ }
+  try { rows = (await env.DB.prepare("SELECT id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source FROM products WHERE source NOT IN ('library','library-tier')").all()).results; } catch { /* table not created yet */ }
   const products = rows.filter((r) => r.status === 'published').map((r) => ({ id: r.id, slug: r.slug, t: r.title, d: r.description, p: r.price_usd, k: r.kind, h: r.hub, n: r.niche, img: r.image, alt: r.alt, v: r.video, poster: r.poster, sort: r.sort, src: r.source }));
   const hidden = rows.filter((r) => r.status !== 'published').map((r) => r.id);
   let nomarket = [];
@@ -1533,7 +1533,7 @@ async function adminProducts({ request, env }, url) {
   if (request.method === 'GET') {
     const q = (url.searchParams.get('q') || '').toLowerCase().trim(), st = url.searchParams.get('status') || '', kd = url.searchParams.get('kind') || '', hb = url.searchParams.get('hub') || '';
     let rows = [];
-    try { rows = (await env.DB.prepare("SELECT id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source,updated_at FROM products WHERE status<>'deleted'").all()).results; } catch { /* none yet */ }
+    try { rows = (await env.DB.prepare("SELECT id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source,updated_at FROM products WHERE status<>'deleted' AND source NOT IN ('library','library-tier')").all()).results; } catch { /* none yet */ }
     const have = new Set(rows.map((r) => r.id));
     let deleted = new Set();
     try { deleted = new Set((await env.DB.prepare("SELECT id FROM products WHERE status='deleted'").all()).results.map((r) => r.id)); } catch { /* none yet */ }
@@ -1658,23 +1658,105 @@ const LIB_TYPES = {
   pack: { label: 'Creator pack', hubs: [['n-creators-faceless-channels', 'Faceless channels'], ['n-creators-faith-and-reminders', 'Faith and reminders'], ['n-creators-kids-content', 'Kids content'], ['n-creators-african-history-and-culture', 'African history and culture'], ['n-creators-business-and-money-tips', 'Business and money tips'], ['n-creators-motivation', 'Motivation'], ['n-creators-ai-and-tech-tips', 'AI and tech tips'], ['n-creators-food-and-recipes', 'Food and recipes'], ['n-creators-beauty-and-skincare', 'Beauty and skincare'], ['n-creators-fitness-and-wellness', 'Fitness and wellness'], ['n-creators-storytime-and-folktales', 'Storytime and folktales'], ['n-creators-fashion-and-style', 'Fashion and style']] },
 };
 const LEGACY_BOOKS = Object.keys(CATALOG).filter((id) => isBook(id));
+// One item (a novel, a story or a creator pack) can be sold in several ways. Each way is its own product, so
+// checkout, the Vault and downloads work as before. library_tiers links the extra ways to the item.
+const LIB_TIERS = {
+  novel: [{ k: 'novel', label: 'Digital novel', main: true, price: 4.99, about: 'Read it online in your Vault.' }],
+  story: [
+    { k: 'story', label: 'Story only', main: true, price: 4.99, about: 'The complete written story.' },
+    { k: 'prompts', label: 'Story with prompts', price: 9.99, about: 'The story plus starter prompts and a character sheet.' },
+    { k: 'scenes', label: 'Scene by scene', price: 19.99, about: 'Every scene with its own picture and video prompt.' },
+  ],
+  pack: [
+    { k: 'topic', label: 'Topic only', main: true, price: 3.99, about: 'A fresh trending topic with angle and title ideas.' },
+    { k: 'topic_prompts', label: 'Topic with prompts', price: 6.99, about: 'The topic plus a hook, script outline, and picture and video prompts.' },
+  ],
+};
+async function tierMapFor(env) {
+  const out = {};
+  try {
+    const rows = (await env.DB.prepare("SELECT t.parent_id,t.tier,t.product_id,t.label,t.on_sale,t.sort,p.price_usd,p.status,LENGTH(b.body) AS chars FROM library_tiers t JOIN products p ON p.id=t.product_id LEFT JOIN books b ON b.product_id=t.product_id WHERE p.status<>'deleted' ORDER BY t.sort").all()).results;
+    for (const r of rows) (out[r.parent_id] = out[r.parent_id] || []).push(r);
+  } catch { /* table not created yet */ }
+  return out;
+}
 async function libraryPublic({ env }) {
   let rows = [];
   try { rows = (await env.DB.prepare("SELECT p.id,p.title,p.description,p.price_usd,p.hub,p.niche,p.sort,p.updated_at,b.author,b.cover FROM products p LEFT JOIN books b ON b.product_id=p.id WHERE p.source='library' AND p.status='published' ORDER BY p.sort DESC,p.updated_at DESC LIMIT 400").all()).results; } catch { rows = []; }
-  const items = rows.map((r) => ({ id: r.id, t: r.title, d: r.description || '', p: r.price_usd, h: r.hub, type: r.niche, by: r.author || '', img: r.cover ? r.cover + (r.cover.startsWith('/api/img') ? (r.cover.includes('?') ? '&' : '?') + 'v=' + r.updated_at : '') : '' }));
+  const tm = await tierMapFor(env);
+  const items = rows.map((r) => {
+    const defs = LIB_TIERS[r.niche] || LIB_TIERS.novel;
+    let tiers = (tm[r.id] || []).filter((t) => t.status === 'published').map((t) => ({ k: t.tier, label: t.label, id: t.product_id, p: t.price_usd }));
+    if (!tiers.length) tiers = [{ k: defs[0].k, label: defs[0].label, id: r.id, p: r.price_usd }];
+    return { id: r.id, t: r.title, d: r.description || '', p: r.price_usd, from: Math.min(...tiers.map((t) => t.p)), h: r.hub, type: r.niche, by: r.author || '', tiers, img: r.cover ? r.cover + (r.cover.startsWith('/api/img') ? (r.cover.includes('?') ? '&' : '?') + 'v=' + r.updated_at : '') : '' };
+  });
   return json({ items }, 200, { 'cache-control': 'public, max-age=30' });
 }
 async function paidCount(env, id) {
   const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE status='paid' AND items LIKE ?").bind('%"' + id + '"%').first();
   return r ? r.n : 0;
 }
+async function saveTiers(env, P, wanted, now) {
+  const all = LIB_TIERS[P.type] || [];
+  const defs = all.filter((d) => !d.main);
+  if (!defs.length) return null;
+  const have = {};
+  try { for (const r of (await env.DB.prepare('SELECT tier,product_id,on_sale FROM library_tiers WHERE parent_id=?').bind(P.id).all()).results) have[r.tier] = r; }
+  catch { return defs.some((d) => wanted && wanted[d.k] && wanted[d.k].enabled) ? 'Run schema-library-tiers.sql in your database first (Cloudflare, D1, Console, paste it and press Execute), then save again.' : null; }
+  const mainDef = all.find((d) => d.main);
+  await env.DB.prepare('INSERT OR IGNORE INTO library_tiers(parent_id,tier,product_id,label,on_sale,sort) VALUES(?,?,?,?,1,0)').bind(P.id, mainDef.k, P.id, mainDef.label).run();
+  let sort = 0;
+  for (const d of defs) {
+    sort++;
+    const w = wanted && wanted[d.k], cur = have[d.k];
+    const title = P.title + ': ' + d.label;
+    if (w && w.enabled) {
+      const cents = Math.round(Number(w.price) * 100);
+      if (!Number.isInteger(cents) || cents < 100 || cents > 99900) return d.label + ': the price must be between $1.00 and $999.00.';
+      const text = typeof w.text === 'string' && w.text.trim() ? w.text.slice(0, 900000) : null;
+      const status = P.status === 'published' ? 'published' : 'hidden';
+      if (cur) {
+        const prev = await env.DB.prepare('SELECT body FROM books WHERE product_id=?').bind(cur.product_id).first();
+        const body = text !== null ? text : (prev ? prev.body || '' : '');
+        if (status === 'published' && !body.trim()) return d.label + ': add the text buyers receive, or turn this option off.';
+        await env.DB.prepare('UPDATE products SET title=?,description=?,price_usd=?,hub=?,niche=?,status=?,updated_at=? WHERE id=?').bind(title, P.description, cents / 100, P.hub, P.type, status, now, cur.product_id).run();
+        await env.DB.prepare('UPDATE books SET title=?,author=?,blurb=?,cover=?,body=?,updated_at=? WHERE product_id=?').bind(title, P.author, P.description, P.cover, body, now, cur.product_id).run();
+        await env.DB.prepare('UPDATE library_tiers SET on_sale=1,label=?,sort=? WHERE parent_id=? AND tier=?').bind(d.label, sort, P.id, d.k).run();
+      } else {
+        const body = text || '';
+        if (status === 'published' && !body.trim()) return d.label + ': add the text buyers receive, or turn this option off.';
+        const base = slugify(P.title).slice(0, 34) || 'item';
+        let pid = '';
+        for (let i = 0; i < 5 && !pid; i++) { const c = base + '-' + d.k.replace(/_/g, '-') + '-' + rand(2) + '-book-' + cents; if (!(await env.DB.prepare('SELECT 1 AS x FROM products WHERE id=? OR slug=?').bind(c, c).first())) pid = c; }
+        if (!pid) return 'Could not create "' + d.label + '". Please try again.';
+        await env.DB.prepare("INSERT INTO products(id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source,created_at,updated_at) VALUES(?,?,?,?,?,'book',?,?,?,'','','','',0,'library-tier',?,?)").bind(pid, pid, title, P.description, cents / 100, P.hub, P.type, status, now, now).run();
+        await env.DB.prepare('INSERT INTO books(product_id,title,author,blurb,cover,body,pdf_b64,updated_at) VALUES(?,?,?,?,?,?,NULL,?)').bind(pid, title, P.author, P.description, P.cover, body, now).run();
+        await env.DB.prepare('INSERT INTO library_tiers(parent_id,tier,product_id,label,on_sale,sort) VALUES(?,?,?,?,1,?)').bind(P.id, d.k, pid, d.label, sort).run();
+      }
+    } else if (w && !w.enabled && cur) {
+      const n = await paidCount(env, cur.product_id);
+      if (n > 0) { await env.DB.prepare("UPDATE products SET status='hidden',updated_at=? WHERE id=?").bind(now, cur.product_id).run(); await env.DB.prepare('UPDATE library_tiers SET on_sale=0 WHERE parent_id=? AND tier=?').bind(P.id, d.k).run(); }
+      else { await env.DB.prepare("UPDATE products SET status='deleted',updated_at=? WHERE id=?").bind(now, cur.product_id).run(); await env.DB.prepare('DELETE FROM books WHERE product_id=?').bind(cur.product_id).run(); await env.DB.prepare('DELETE FROM library_tiers WHERE parent_id=? AND tier=?').bind(P.id, d.k).run(); }
+    } else if (cur) {
+      const st = P.status === 'published' && cur.on_sale ? 'published' : 'hidden';
+      await env.DB.prepare('UPDATE products SET title=?,description=?,hub=?,niche=?,status=?,updated_at=? WHERE id=?').bind(title, P.description, P.hub, P.type, st, now, cur.product_id).run();
+      await env.DB.prepare('UPDATE books SET title=?,author=?,blurb=?,cover=?,updated_at=? WHERE product_id=?').bind(title, P.author, P.description, P.cover, now, cur.product_id).run();
+    }
+  }
+  return null;
+}
 async function adminLibrary(ctx) {
   const { request, env } = ctx;
-  const types = Object.fromEntries(Object.entries(LIB_TYPES).map(([k, v]) => [k, { label: v.label, hubs: v.hubs }]));
+  const types = Object.fromEntries(Object.entries(LIB_TYPES).map(([k, v]) => [k, { label: v.label, hubs: v.hubs, tiers: (LIB_TIERS[k] || []).map((d) => ({ k: d.k, label: d.label, main: !!d.main, price: d.price, about: d.about })) }]));
   if (request.method === 'GET') {
     const rows = (await env.DB.prepare("SELECT p.id,p.title,p.description,p.price_usd,p.hub,p.niche,p.status,p.updated_at,b.author,b.cover,LENGTH(b.body) AS chars,(b.pdf_b64 IS NOT NULL AND b.pdf_b64<>'') AS pdf FROM products p LEFT JOIN books b ON b.product_id=p.id WHERE p.source='library' AND p.status<>'deleted' ORDER BY p.updated_at DESC").all()).results;
+    const tm = await tierMapFor(env);
     const items = [];
-    for (const r of rows) items.push({ id: r.id, title: r.title, description: r.description, price: r.price_usd, hub: r.hub, type: r.niche, status: r.status, author: r.author || '', cover: r.cover || '', chars: r.chars || 0, pdf: !!r.pdf, sold: await paidCount(env, r.id), updatedAt: r.updated_at });
+    for (const r of rows) {
+      const tiers = [];
+      for (const t of (tm[r.id] || [])) if (t.product_id !== r.id) tiers.push({ k: t.tier, id: t.product_id, label: t.label, price: t.price_usd, onSale: !!t.on_sale, chars: t.chars || 0, status: t.status, sold: await paidCount(env, t.product_id) });
+      items.push({ id: r.id, title: r.title, description: r.description, price: r.price_usd, hub: r.hub, type: r.niche, status: r.status, author: r.author || '', cover: r.cover || '', chars: r.chars || 0, pdf: !!r.pdf, sold: await paidCount(env, r.id), updatedAt: r.updated_at, tiers });
+    }
     const legacy = [];
     for (const id of LEGACY_BOOKS) {
       const r = await env.DB.prepare('SELECT status FROM products WHERE id=?').bind(id).first();
@@ -1719,14 +1801,31 @@ async function adminLibrary(ctx) {
     const bodyFinal = text !== null ? text : (prev ? prev.body || '' : '');
     const pdfFinal = pdf || (prev ? prev.pdf_b64 : null);
     if (status === 'published' && !bodyFinal.trim() && !pdfFinal) return json({ error: 'Add the text or a PDF before publishing. This is what buyers receive after they pay.' }, 400);
+    // check every extra option before anything is saved, so a mistake never leaves a half-saved item (preCheck)
+    if (b.tiers && typeof b.tiers === 'object') {
+      for (const d of (LIB_TIERS[type] || []).filter((x) => !x.main)) {
+        const w = b.tiers[d.k];
+        if (!w || !w.enabled) continue;
+        const c2 = Math.round(Number(w.price) * 100);
+        if (!Number.isInteger(c2) || c2 < 100 || c2 > 99900) return json({ error: d.label + ': the price must be between $1.00 and $999.00.' }, 400);
+        if (status === 'published' && !(typeof w.text === 'string' && w.text.trim())) {
+          let has = false;
+          try { const cur = await env.DB.prepare('SELECT product_id FROM library_tiers WHERE parent_id=? AND tier=?').bind(id, d.k).first(); if (cur) { const bk = await env.DB.prepare('SELECT LENGTH(body) AS n FROM books WHERE product_id=?').bind(cur.product_id).first(); has = !!(bk && bk.n > 0); } } catch { /* table not created yet */ }
+          if (!has) return json({ error: d.label + ': add the text buyers receive, or untick this option.' }, 400);
+        }
+      }
+    }
     let cover = typeof b.cover === 'string' ? clean(b.cover, 300) : (prev ? prev.cover || '' : '');
     if (!cover) { try { const im = await env.DB.prepare('SELECT 1 AS x FROM site_images WHERE id=?').bind('book-' + id).first(); if (im) cover = '/api/img?id=book-' + id; } catch { /* no picture yet */ } }
+    const mainDef = (LIB_TIERS[type] || []).find((d) => d.main), mainTitle = (LIB_TIERS[type] || []).length > 1 ? title + ': ' + mainDef.label : title;
     if (existing) {
       await env.DB.prepare('UPDATE products SET title=?,description=?,price_usd=?,hub=?,niche=?,status=?,updated_at=? WHERE id=?').bind(title, description, cents / 100, hub[0], type, status, now, id).run();
     } else {
       await env.DB.prepare("INSERT INTO products(id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source,created_at,updated_at) VALUES(?,?,?,?,?,'book',?,?,?,'','','','',?,'library',?,?)").bind(id, id, title, description, cents / 100, hub[0], type, status, now, now, now).run();
     }
-    await env.DB.prepare('INSERT INTO books(product_id,title,author,blurb,cover,body,pdf_b64,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(product_id) DO UPDATE SET title=excluded.title,author=excluded.author,blurb=excluded.blurb,cover=excluded.cover,body=excluded.body,pdf_b64=excluded.pdf_b64,updated_at=excluded.updated_at').bind(id, title, author, description, cover, bodyFinal, pdfFinal, now).run();
+    await env.DB.prepare('INSERT INTO books(product_id,title,author,blurb,cover,body,pdf_b64,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(product_id) DO UPDATE SET title=excluded.title,author=excluded.author,blurb=excluded.blurb,cover=excluded.cover,body=excluded.body,pdf_b64=excluded.pdf_b64,updated_at=excluded.updated_at').bind(id, mainTitle, author, description, cover, bodyFinal, pdfFinal, now).run();
+    const terr = await saveTiers(env, { id, type, title, description, hub: hub[0], status, author, cover }, b.tiers, now);
+    if (terr) return json({ error: terr, id, partial: true }, 400);
     await audit(env, request, 'library.save', id, type + ' ' + status).catch(() => {});
     return json({ ok: true, id, created: !existing });
   }
@@ -1736,17 +1835,23 @@ async function adminLibrary(ctx) {
     const lib = await env.DB.prepare("SELECT id,source FROM products WHERE id=?").bind(id).first();
     const legacy = LEGACY_BOOKS.includes(id);
     if (!(lib && lib.source === 'library') && !legacy) return json({ error: 'Item not found.' }, 404);
+    let kids = [];
+    try { kids = (await env.DB.prepare('SELECT product_id,on_sale FROM library_tiers WHERE parent_id=? AND product_id<>?').bind(id, id).all()).results; } catch { /* none */ }
     if (act === 'status') {
       const st = b.status === 'hidden' ? 'hidden' : 'published';
       if (lib) await env.DB.prepare('UPDATE products SET status=?,updated_at=? WHERE id=?').bind(st, now, id).run();
       else await env.DB.prepare("INSERT INTO products(id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source,created_at,updated_at) VALUES(?,?,?,'',?,'book','n-novels-dark-fantasy-romance','novel',?,'','','','',0,'admin',?,?)").bind(id, id, CATALOG[id].t, CATALOG[id].p, st, now, now).run();
+      for (const k of kids) await env.DB.prepare('UPDATE products SET status=?,updated_at=? WHERE id=?').bind(st === 'published' && k.on_sale ? 'published' : 'hidden', now, k.product_id).run();
       await audit(env, request, 'library.status', id, st).catch(() => {});
       return json({ ok: true });
     }
-    const n = await paidCount(env, id);
+    let n = await paidCount(env, id);
+    for (const k of kids) n += await paidCount(env, k.product_id);
     if (n > 0) return json({ error: n + ' customer' + (n === 1 ? ' has' : 's have') + ' already bought this, so it cannot be deleted. Hide it from sale instead; they keep their access.' }, 409);
     if (lib) await env.DB.prepare("UPDATE products SET status='deleted',updated_at=? WHERE id=?").bind(now, id).run();
     else await env.DB.prepare("INSERT INTO products(id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source,created_at,updated_at) VALUES(?,?,?,'',?,'book','n-novels-dark-fantasy-romance','novel','deleted','','','','',0,'admin',?,?)").bind(id, id, CATALOG[id].t, CATALOG[id].p, now, now).run();
+    for (const k of kids) { await env.DB.prepare("UPDATE products SET status='deleted',updated_at=? WHERE id=?").bind(now, k.product_id).run(); await env.DB.prepare('DELETE FROM books WHERE product_id=?').bind(k.product_id).run(); }
+    try { await env.DB.prepare('DELETE FROM library_tiers WHERE parent_id=?').bind(id).run(); } catch { /* none */ }
     await env.DB.prepare('DELETE FROM books WHERE product_id=?').bind(id).run();
     try { await env.DB.prepare('DELETE FROM site_images WHERE id=?').bind('book-' + id).run(); } catch { /* no picture */ }
     await audit(env, request, 'library.delete', id, '').catch(() => {});
@@ -1757,7 +1862,7 @@ async function adminLibrary(ctx) {
 
 // ---------- Media: watermark, uploaded pictures, and optional R2 storage (videos and original files) ----------
 const WM_POS = ['bottom-right', 'bottom-left', 'bottom-center', 'top-right', 'top-left', 'top-center', 'center'];
-const WM_DEFAULT = { position: 'bottom-right', size: 22, opacity: 85, margin: 3, text: 'IBJ STUDIO', style: 'tiled' };
+const WM_DEFAULT = { position: 'bottom-right', size: 22, opacity: 85, margin: 3, text: 'IBJSTUDIO', style: 'tiled' };
 const R2_RATES = { storagePerGbMonth: 0.015, classAPerMillion: 4.5, classBPerMillion: 0.36, freeStorageGb: 10, freeClassA: 1000000, freeClassB: 10000000 };
 const IMG_SIG = { 'image/jpeg': '/9j/', 'image/png': 'iVBOR', 'image/webp': 'UklGR' };
 const b64ok = (data, mime, max) => !!IMG_SIG[mime] && typeof data === 'string' && data.startsWith(IMG_SIG[mime]) && /^[A-Za-z0-9+/=]+$/.test(data) && data.length <= max;
