@@ -738,7 +738,7 @@ var q=document.getElementById('mk-q'),col='all',cat='all',built=false,creators=[
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 var items=[];
 function collect(){items=[];document.querySelectorAll('.card.item').forEach(function(c){var d=c.dataset;if(d.nomk||c.dataset.lib)return;items.push({title:d.t,desc:d.d,price:d.p,img:d.img,cat:d.k==='vid'?'Video prompts':'Picture prompts',tag:d.n,href:'#p-'+d.pid})});
-(window.__libItems||[]).forEach(function(it){items.push({title:it.t,desc:it.d,price:Number(it.from).toFixed(2),img:it.img,cat:({novel:'Novels',story:'Stories',pack:'Creator packs'})[it.type]||'Novels',tag:it.by||'',href:'/l/'+it.id})})}
+(window.__libItems||[]).forEach(function(it){items.push({title:it.t,desc:it.d,price:Number(it.from).toFixed(2),img:it.img,cat:({novel:'Novels',story:'Stories',pack:'Creator packs'})[it.type]||'Novels',tag:it.by||'',href:'/p/'+it.id})})}
 function cardHTML(p,owner){var by=owner?esc(owner):'IBJSTUDIO';var href=p.href?'<a class="view" href="'+esc(p.href)+'">View &rarr;</a>':'<span class="muted small">Coming soon</span>';
 return '<div class="card mk-card" data-s="'+esc((p.title+' '+p.desc+' '+p.cat+' '+(p.tag||'')+' '+by).toLowerCase())+'" data-cat="'+esc(p.cat)+'">'+(p.img?'<a class="thumb"'+(p.href?' href="'+esc(p.href)+'"':'')+'><img src="'+esc(p.img)+'" width="900" height="675" loading="lazy" alt="'+esc(p.title)+'"></a>':'')+'<span class="cat">'+esc(p.cat)+(p.tag?' · '+esc(p.tag):'')+'</span><h3>'+esc(p.title)+'</h3><p class="muted">'+esc(p.desc)+'</p><div class="by"><span class="mk-badge'+(owner?' cr':'')+'">'+(owner?'IBJer creator':'IBJSTUDIO original')+'</span><span class="muted small">By '+by+'</span></div><div class="foot"><span><small>FROM</small><b>$'+esc(p.price)+'</b></span>'+href+'</div></div>'}
 function chips(){var cats=['all'];items.concat(creators).forEach(function(p){if(cats.indexOf(p.cat)<0)cats.push(p.cat)});
@@ -820,8 +820,8 @@ addEventListener('hashchange',route);route()})();
 (function(){
  var LABEL={novel:'Novel',story:'Story',pack:'Creator pack'},ICON='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14"/></svg>';
  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
- function card(it){var u='/l/'+encodeURIComponent(it.id),thumb=it.img?'<img src="'+esc(it.img)+'" width="900" height="675" loading="lazy" alt="Cover of '+esc(it.t)+'">':'<span class="ph">'+esc(it.t)+'</span>';
-  return '<div class="card libitem" data-lib="'+esc(it.id)+'"><a class="thumb" href="'+u+'">'+thumb+'</a><span class="cat">'+esc(LABEL[it.type]||'')+(it.tiers&&it.tiers.length>1?' · '+it.tiers.length+' options':'')+'</span><h3>'+esc(it.t)+'</h3><p class="muted">'+esc(it.d)+'</p><div class="foot"><span><small>FROM</small><b>$'+Number(it.from).toFixed(2)+'</b></span><a class="view" href="'+u+'">View &rarr;</a></div><button type="button" class="shr" aria-label="Share '+esc(it.t)+'" data-url="https://ibjstudio.com/l/'+esc(it.id)+'" data-title="'+esc(it.t)+'">'+ICON+'</button></div>'}
+ function card(it){var u='/p/'+encodeURIComponent(it.id),thumb=it.img?'<img src="'+esc(it.img)+'" width="900" height="675" loading="lazy" alt="Cover of '+esc(it.t)+'">':'<span class="ph">'+esc(it.t)+'</span>';
+  return '<div class="card libitem" data-lib="'+esc(it.id)+'"><a class="thumb" href="'+u+'">'+thumb+'</a><span class="cat">'+esc(LABEL[it.type]||'')+(it.tiers&&it.tiers.length>1?' · '+it.tiers.length+' options':'')+'</span><h3>'+esc(it.t)+'</h3><p class="muted">'+esc(it.d)+'</p><div class="foot"><span><small>FROM</small><b>$'+Number(it.from).toFixed(2)+'</b></span><a class="view" href="'+u+'">View &rarr;</a></div><button type="button" class="shr" aria-label="Share '+esc(it.t)+'" data-url="https://ibjstudio.com/p/'+esc(it.id)+'" data-title="'+esc(it.t)+'">'+ICON+'</button></div>'}
  function apply(j){var items=j.items||[];window.__libItems=items;var by={};items.forEach(function(it){(by[it.h]=by[it.h]||[]).push(it)});
   Object.keys(by).forEach(function(h){var sec=document.getElementById(h);if(!sec)return;var host=sec.querySelector('.gated')||sec,g=sec.querySelector('.libcards');
    if(!g){g=document.createElement('div');g.className='cards libcards';var a=host===sec?(sec.querySelector('.opts')||sec.querySelector('.ntiles')||sec.querySelector('.subs')):null;if(a)a.parentNode.insertBefore(g,a);else host.appendChild(g)}
@@ -830,6 +830,34 @@ addEventListener('hashchange',route);route()})();
    Array.prototype.forEach.call(sec.querySelectorAll('p.muted.small'),function(p){if(/arrive soon/i.test(p.textContent)&&!p.hasAttribute('data-empty'))p.textContent=p.textContent.replace(/First (stories|topics|novels) arrive soon\.\s*/i,'')})});
   if(window.__mkRebuild)window.__mkRebuild()}
  try{fetch('/api/library').then(function(r){return r.ok?r.json():null}).then(function(j){if(j)apply(j)}).catch(function(){})}catch(e){}
+})();
+</script>
+<script>
+(function(){
+ function mk(it,old){
+  var a=document.createElement('article');a.className='rwc';a.setAttribute('role','listitem');
+  var wa='https://api.whatsapp.com/send?phone=2349026915027&text='+encodeURIComponent('Hello IBJSTUDIO, I am interested in having something similar to '+it.title+' ('+(it.kind==='vid'?'video':'picture')+') created for me.');
+  a.dataset.wid=it.slug;a.dataset.kind=it.kind;a.dataset.wt=it.title;a.dataset.wd=it.desc||'';a.dataset.wimg=it.img;a.dataset.wwa=wa;
+  if(it.kind==='vid'){a.dataset.wv=it.video||'';a.dataset.wposter=it.poster||it.img}
+  var l=document.createElement('a');l.className='rwm';l.setAttribute('aria-label','Open '+it.title);
+  l.href=old[it.slug]||(it.product?'/p/'+it.product:'#w-'+it.slug);
+  var im=document.createElement('img');im.src=it.img;im.alt=it.title;im.loading='lazy';im.decoding='async';l.appendChild(im);
+  if(it.kind==='vid'){var p=document.createElement('span');p.className='play';p.setAttribute('aria-hidden','true');p.innerHTML='&#9654;';l.appendChild(p)}
+  a.appendChild(l);
+  var h=document.createElement('h4');h.textContent=it.title;a.appendChild(h);
+  var d=document.createElement('p');d.className='muted small';d.textContent=it.desc||'';a.appendChild(d);
+  var b=document.createElement('a');b.className='btn ghost rwb';b.href=wa;b.target='_blank';b.rel='noopener';b.textContent='I Want This Made for Me';a.appendChild(b);
+  return a}
+ function apply(j){
+  if(!j||!j.managed)return;
+  var old={};Array.prototype.forEach.call(document.querySelectorAll('.rwc[data-wid]'),function(c){var m=c.querySelector('.rwm');if(m)old[c.dataset.wid]=m.getAttribute('href')});
+  [['pic','rw-pic'],['vid','rw-vid']].forEach(function(p){
+   var box=document.getElementById(p[1]);if(!box)return;
+   var items=(j.items||[]).filter(function(i){return i.kind===p[0]});
+   box.innerHTML='';
+   if(!items.length){var e=document.createElement('p');e.className='muted';e.textContent='New work is coming soon.';box.appendChild(e);return}
+   items.forEach(function(i){box.appendChild(mk(i,old))})})}
+ try{fetch('/api/work').then(function(r){return r.ok?r.json():null}).then(apply).catch(function(){})}catch(e){}
 })();
 </script>
 </body></html>
