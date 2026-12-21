@@ -1860,6 +1860,80 @@ async function adminLibrary(ctx) {
   return json({ error: 'Unknown action' }, 400);
 }
 
+
+// ---------- Recent work: the pictures and videos shown on the homepage, managed from Admin ----------
+// Until you first change something, the homepage keeps its built-in list. The first save, hide, delete or move copies that
+// list into the database (table work_items, created automatically) and from then on the database is the list.
+const WORK_DEFAULT = [{"slug": "seated-in-shadow", "kind": "pic", "title": "Seated in Shadow", "desc": "AI image", "img": "img-02.jpg", "video": "", "product": ""}, {"slug": "the-modest-edit", "kind": "pic", "title": "The Modest Edit", "desc": "AI image", "img": "img-03.jpg", "video": "", "product": ""}, {"slug": "satin-hour", "kind": "pic", "title": "Satin Hour", "desc": "AI image", "img": "img-04.jpg", "video": "", "product": ""}, {"slug": "window-light-profile", "kind": "pic", "title": "Window-light profile", "desc": "AI portrait", "img": "img-05.jpg", "video": "", "product": ""}, {"slug": "cream-campaign", "kind": "pic", "title": "Cream Campaign", "desc": "AI image", "img": "img-06.jpg", "video": "", "product": ""}, {"slug": "midnight-elegance", "kind": "pic", "title": "Midnight Elegance", "desc": "AI image", "img": "img-07.jpg", "video": "", "product": ""}, {"slug": "rooftop-sunset", "kind": "pic", "title": "Rooftop Sunset", "desc": "AI anime image", "img": "img-08.jpg", "video": "", "product": ""}, {"slug": "luxury-serum-ad", "kind": "vid", "title": "Luxury Serum Ad", "desc": "AI advertising", "img": "p-advert.jpg", "video": "advert.mp4", "product": "adverts-and-promos-video"}, {"slug": "pure-sound", "kind": "vid", "title": "Pure Sound", "desc": "AI social media ad", "img": "p-social.jpg", "video": "social.mp4", "product": ""}, {"slug": "doomed", "kind": "vid", "title": "DOOMED", "desc": "AI short film", "img": "p-drama.jpg", "video": "drama.mp4", "product": "drama-and-short-film-video"}, {"slug": "studio-reel", "kind": "vid", "title": "Studio reel", "desc": "AI promo", "img": "p-promo.jpg", "video": "promo.mp4", "product": ""}, {"slug": "space-mission", "kind": "vid", "title": "SPACE MISSION", "desc": "AI cinematic video", "img": "p-cinematic.jpg", "video": "cinematic.mp4", "product": "cinematic-scenes-video"}];
+const workReady = new WeakSet();
+async function workEnsure(env) {
+  if (workReady.has(env.DB)) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS work_items(slug TEXT PRIMARY KEY,kind TEXT NOT NULL,title TEXT NOT NULL,descr TEXT NOT NULL DEFAULT '',img TEXT NOT NULL DEFAULT '',video TEXT NOT NULL DEFAULT '',poster TEXT NOT NULL DEFAULT '',product TEXT NOT NULL DEFAULT '',sort INTEGER NOT NULL DEFAULT 0,status TEXT NOT NULL DEFAULT 'published',updated_at INTEGER NOT NULL)").run();
+  workReady.add(env.DB);
+}
+const workMediaOk = (v) => v === '' || /^[A-Za-z0-9][A-Za-z0-9._-]{2,80}\.(?:jpe?g|png|webp|mp4)$/i.test(v) || /^\/api\/img\?id=[A-Za-z0-9_-]{3,80}$/.test(v) || /^\/api\/media\?key=pub\/[a-f0-9]{12}\.(?:mp4|webm|mov)$/.test(v);
+async function workManaged(env) { try { await workEnsure(env); const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM work_items').first(); return r.n > 0; } catch { return false; } }
+async function workSeed(env) {
+  if (await workManaged(env)) return;
+  const now = Date.now(); let i = 0;
+  for (const w of WORK_DEFAULT) await env.DB.prepare("INSERT OR IGNORE INTO work_items(slug,kind,title,descr,img,video,poster,product,sort,status,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'published',?)").bind(w.slug, w.kind, w.title, w.desc || '', w.img, w.video || '', w.kind === 'vid' ? w.img : '', w.product || '', (i++) * 10, now).run();
+}
+const workOut = (r) => ({ slug: r.slug, kind: r.kind, title: r.title, desc: r.descr, img: r.img, video: r.video, poster: r.poster || r.img, product: r.product, status: r.status, sort: r.sort });
+async function workPublic({ env }) {
+  if (!(await workManaged(env))) return json({ managed: false }, 200, { 'cache-control': 'public, max-age=30' });
+  const rows = (await env.DB.prepare("SELECT * FROM work_items WHERE status='published' ORDER BY sort,updated_at").all()).results;
+  return json({ managed: true, items: rows.map(workOut) }, 200, { 'cache-control': 'public, max-age=30' });
+}
+async function adminWork(ctx) {
+  const { request, env } = ctx;
+  if (request.method === 'GET') {
+    const managed = await workManaged(env);
+    if (!managed) return json({ managed: false, items: WORK_DEFAULT.map((w, i) => ({ slug: w.slug, kind: w.kind, title: w.title, desc: w.desc || '', img: w.img, video: w.video || '', poster: w.kind === 'vid' ? w.img : '', product: w.product || '', status: 'published', sort: i * 10 })) });
+    const rows = (await env.DB.prepare('SELECT * FROM work_items ORDER BY sort,updated_at').all()).results;
+    return json({ managed: true, items: rows.map(workOut) });
+  }
+  const b = await readJSON(request, 40000);
+  if (!b) return json({ error: 'Bad request' }, 400);
+  const now = Date.now(), act = String(b.action || '');
+  await workSeed(env);
+  if (act === 'save') {
+    const kind = b.kind === 'vid' ? 'vid' : b.kind === 'pic' ? 'pic' : '';
+    if (!kind) return json({ error: 'Choose Picture or Video.' }, 400);
+    const title = clean(b.title, 80); if (title.length < 3) return json({ error: 'Add a title (at least 3 letters).' }, 400);
+    const descr = clean(b.desc, 200), img = clean(b.img, 200), video = kind === 'vid' ? clean(b.video, 200) : '', product = clean(b.product, 120);
+    if (!img || !workMediaOk(img)) return json({ error: 'Add a picture for this item.' }, 400);
+    if (!workMediaOk(video)) return json({ error: 'That video is not one of your uploaded videos.' }, 400);
+    if (product && !/^[a-z0-9-]{3,120}$/.test(product)) return json({ error: 'The product page name can only use lowercase letters, numbers and dashes.' }, 400);
+    let slug = clean(b.slug, 120), exists = null;
+    if (slug) { exists = await env.DB.prepare('SELECT slug FROM work_items WHERE slug=?').bind(slug).first(); if (!exists) return json({ error: 'Item not found.' }, 404); }
+    else {
+      const base = slugify(title).slice(0, 50) || 'work';
+      for (let i = 0; i < 6 && !slug; i++) { const c = i ? base + '-' + rand(2) : base; if (!(await env.DB.prepare('SELECT 1 AS x FROM work_items WHERE slug=?').bind(c).first())) slug = c; }
+      if (!slug) return json({ error: 'Could not create the item. Please try again.' }, 500);
+    }
+    const poster = kind === 'vid' ? (clean(b.poster, 200) && workMediaOk(clean(b.poster, 200)) ? clean(b.poster, 200) : img) : '';
+    if (exists) await env.DB.prepare('UPDATE work_items SET kind=?,title=?,descr=?,img=?,video=?,poster=?,product=?,updated_at=? WHERE slug=?').bind(kind, title, descr, img, video, poster, product, now, slug).run();
+    else { const top = await env.DB.prepare('SELECT COALESCE(MIN(sort),0) AS m FROM work_items').first(); await env.DB.prepare("INSERT INTO work_items(slug,kind,title,descr,img,video,poster,product,sort,status,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'published',?)").bind(slug, kind, title, descr, img, video, poster, product, top.m - 10, now).run(); }
+    await audit(env, request, 'work.save', slug, kind).catch(() => {});
+    return json({ ok: true, slug, created: !exists });
+  }
+  const slug = clean(b.slug, 120);
+  const row = await env.DB.prepare('SELECT slug,sort FROM work_items WHERE slug=?').bind(slug).first();
+  if (!row) return json({ error: 'Item not found.' }, 404);
+  if (act === 'status') { await env.DB.prepare('UPDATE work_items SET status=?,updated_at=? WHERE slug=?').bind(b.status === 'hidden' ? 'hidden' : 'published', now, slug).run(); return json({ ok: true }); }
+  if (act === 'delete') { await env.DB.prepare('DELETE FROM work_items WHERE slug=?').bind(slug).run(); await audit(env, request, 'work.delete', slug, '').catch(() => {}); return json({ ok: true }); }
+  if (act === 'move') {
+    const all = (await env.DB.prepare('SELECT slug,kind FROM work_items ORDER BY sort,updated_at').all()).results;
+    const me = all.find((x) => x.slug === slug), same = all.filter((x) => x.kind === me.kind), at = same.findIndex((x) => x.slug === slug), to = b.dir === 'up' ? at - 1 : at + 1;
+    if (to < 0 || to >= same.length) return json({ ok: true });
+    const order = all.map((x) => x.slug), a = order.indexOf(slug), c = order.indexOf(same[to].slug);
+    [order[a], order[c]] = [order[c], order[a]];
+    for (let i = 0; i < order.length; i++) await env.DB.prepare('UPDATE work_items SET sort=? WHERE slug=?').bind(i * 10, order[i]).run();
+    return json({ ok: true });
+  }
+  return json({ error: 'Unknown action' }, 400);
+}
+
 // ---------- Media: watermark, uploaded pictures, and optional R2 storage (videos and original files) ----------
 const WM_POS = ['bottom-right', 'bottom-left', 'bottom-center', 'top-right', 'top-left', 'top-center', 'center'];
 const WM_DEFAULT = { position: 'bottom-right', size: 22, opacity: 85, margin: 3, text: 'IBJSTUDIO', style: 'tiled' };
@@ -2037,6 +2111,7 @@ export async function onRequest(ctx) {
     if (path === '/api/chat/messages' && m === 'GET') return await chatMessages(ctx, url);
     if (path === '/api/catalog' && m === 'GET') return await catalogPublic(ctx);
     if (path === '/api/library' && m === 'GET') return await libraryPublic(ctx);
+    if (path === '/api/work' && m === 'GET') return await workPublic(ctx);
     if (path === '/api/watermark' && m === 'GET') return await watermarkPublic(ctx);
     if (path === '/api/media' && (m === 'GET' || m === 'HEAD')) return await serveMedia(ctx, url);
     if (path === '/api/reviews' && m === 'GET') return await reviewsPublic(ctx);
@@ -2079,6 +2154,7 @@ export async function onRequest(ctx) {
       if (path === '/api/admin/video' && m === 'PUT') return await videoUpload(ctx);
       if (path === '/api/admin/storage' && (m === 'GET' || m === 'POST')) return await adminStorage(ctx);
       if (path === '/api/admin/library' && (m === 'GET' || m === 'POST')) return await adminLibrary(ctx);
+      if (path === '/api/admin/work' && (m === 'GET' || m === 'POST')) return await adminWork(ctx);
       if (path === '/api/admin/products' && (m === 'GET' || m === 'POST')) return await adminProducts(ctx, url);
       if (path === '/api/admin/product-info' && m === 'GET') return await adminProductInfo(ctx, url);
       if (path === '/api/admin/audit' && m === 'GET') return await adminAudit(ctx, url);
