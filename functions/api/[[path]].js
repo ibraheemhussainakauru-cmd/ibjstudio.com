@@ -583,8 +583,166 @@ function checkTx(order, tx) {
   if (mo && mo !== order.ref) return 'order_mismatch';
   return tx.status === 'success' ? 'ok' : 'status:' + tx.status;
 }
+// ---------- Finance: member discounts, the revenue split, cash flow and your own spending records ----------
+const FIN_BUCKETS = [['owner', 'You (owner)'], ['team', 'Team fund'], ['ops', 'Operations'], ['growth', 'Growth and ads'], ['reserve', 'Reserve'], ['tax', 'Tax set-aside'], ['content', 'New content']];
+const FIN_DEFAULT = { discounts: { classic: 0, futuristic: 5, royal: 10, favorite: 15 }, split: { owner: 30, team: 25, ops: 15, growth: 10, reserve: 10, tax: 5, content: 5 }, feePct: 3.9 };
+const FIN_PERKS = { classic: ['IBJer ID card and Vault', 'Referral earnings'], futuristic: ['5% off prompts, stories, packs and novels (automatic)', 'New items 24 hours early (coming)'], royal: ['10% off (automatic)', 'New items early (coming)', 'One free prompt a month (coming)'], favorite: ['15% off (automatic)', 'New items early (coming)', 'A free prompt pack each month (coming)', 'Priority on custom requests (coming)', '5% off services (coming)'] };
+async function getFin(env) {
+  try {
+    const r = await env.DB.prepare("SELECT value FROM site_content WHERE key='fin_settings'").first();
+    if (r) { const s = JSON.parse(r.value); return { discounts: { ...FIN_DEFAULT.discounts, ...(s.discounts || {}) }, split: { ...FIN_DEFAULT.split, ...(s.split || {}) }, feePct: Number.isFinite(s.feePct) ? s.feePct : FIN_DEFAULT.feePct }; }
+  } catch { /* not saved yet */ }
+  return JSON.parse(JSON.stringify(FIN_DEFAULT));
+}
+// The discount comes only from the member's saved level, worked out on the server. A price sent by the browser is never used.
+async function memberDiscount(env, email) {
+  const fin = await getFin(env);
+  try {
+    const r = await env.DB.prepare('SELECT ml.level AS level FROM customers c JOIN m_member_levels ml ON ml.customer_id=c.id WHERE c.email=?').bind(email).first();
+    const pct = r ? Number(fin.discounts[r.level]) || 0 : 0;
+    if (!r || pct <= 0) return { level: r ? r.level : '', label: '', pct: 0 };
+    let label = r.level;
+    try { const lr = await env.DB.prepare('SELECT label FROM m_level_rules WHERE level=?').bind(r.level).first(); if (lr) label = lr.label; } catch { /* keep the key */ }
+    return { level: r.level, label, pct };
+  } catch { return { level: '', label: '', pct: 0 }; }
+}
+function applyDiscount(lines, pct) { for (const l of lines) { l.list = l.usd; if (pct > 0) l.usd = Math.round(usdCents(l.list) * (100 - pct) / 100) / 100; } }
+function discountInfo(disc, lines) { const listTotal = round2(lines.reduce((s, l) => s + l.list, 0)); return { level: disc.level, label: disc.label, pct: disc.pct, usd: round2(listTotal - lines.reduce((s, l) => s + l.usd, 0)), listTotal }; }
+async function recordAdj(env, ref, disc, lines) {
+  try { await env.DB.prepare('INSERT OR IGNORE INTO fin_order_adj(order_ref,level,pct,subtotal_usd,discount_usd,fee_usd,created_at) VALUES(?,?,?,?,?,NULL,?)').bind(ref, disc.level || '', disc.pct, round2(lines.reduce((s, l) => s + l.list, 0)), round2(lines.reduce((s, l) => s + (l.list - l.usd), 0)), Date.now()).run(); } catch { /* finance table not created yet */ }
+}
+async function recordFee(env, order, tx) {
+  try {
+    const fees = Number(tx && tx.fees);
+    if (!isFinite(fees) || fees <= 0) return;
+    const usd = String(tx.currency || '').toUpperCase() === 'USD' ? fees / 100 : (order.rate > 0 ? fees / 100 / order.rate : null);
+    if (usd === null) return;
+    await env.DB.prepare('INSERT INTO fin_order_adj(order_ref,level,pct,subtotal_usd,discount_usd,fee_usd,created_at) VALUES(?,?,0,?,0,?,?) ON CONFLICT(order_ref) DO UPDATE SET fee_usd=excluded.fee_usd').bind(order.ref, '', order.usd_total, round2(usd), Date.now()).run();
+  } catch { /* finance table not created yet */ }
+}
+const cents2 = (c) => Math.round(c) / 100;
+async function finEntries(env) { try { return (await env.DB.prepare('SELECT id,at,kind,bucket,bucket_to,amount_cents,note FROM fin_entries ORDER BY at DESC,id DESC LIMIT 1000').all()).results; } catch { return []; } }
+function finBalances(earned, entries) {
+  const bal = {}; for (const [k] of FIN_BUCKETS) bal[k] = earned[k] || 0;
+  for (const e of entries) { const c = e.amount_cents / 100; if (e.kind === 'spend') bal[e.bucket] -= c; else if (e.kind === 'income') bal[e.bucket] += c; else if (e.kind === 'move') { bal[e.bucket] -= c; bal[e.bucket_to] += c; } }
+  for (const k of Object.keys(bal)) bal[k] = round2(bal[k]);
+  return bal;
+}
+async function finTotals(env, fin) {
+  let orders = [];
+  try { orders = (await env.DB.prepare("SELECT o.ref,o.usd_total,o.paid_at,a.subtotal_usd,a.discount_usd,a.fee_usd,a.level FROM orders o LEFT JOIN fin_order_adj a ON a.order_ref=o.ref WHERE o.status='paid'").all()).results; }
+  catch { orders = (await env.DB.prepare("SELECT ref,usd_total,paid_at FROM orders WHERE status='paid'").all()).results; }
+  let comm = [];
+  try { comm = (await env.DB.prepare("SELECT amount_cents,status,created_at FROM m_ledger WHERE status<>'void'").all()).results; } catch { comm = []; }
+  return { orders, comm };
+}
+function finCalc(orders, comm, fin, from, to) {
+  const o = orders.filter((x) => (x.paid_at || 0) >= from && (x.paid_at || 0) < to);
+  const c = comm.filter((x) => x.created_at >= from && x.created_at < to);
+  let list = 0, discount = 0, revenue = 0, fees = 0, estimated = 0;
+  for (const x of o) {
+    const rev = Number(x.usd_total) || 0; revenue += rev; list += x.subtotal_usd != null && x.subtotal_usd > 0 ? x.subtotal_usd : rev; discount += x.discount_usd || 0;
+    if (x.fee_usd != null) fees += x.fee_usd; else { fees += rev * fin.feePct / 100; estimated++; }
+  }
+  const commissions = c.reduce((s, x) => s + x.amount_cents / 100, 0);
+  const distributable = revenue - fees - commissions;
+  return { orders: o.length, list: round2(list), discount: round2(discount), revenue: round2(revenue), fees: round2(fees), feesEstimated: estimated, commissions: round2(commissions), distributable: round2(distributable) };
+}
+async function adminFinance({ request, env }, url) {
+  const fin = await getFin(env), now = Date.now(), DAY = 86400000;
+  const range = ['7d', '30d', '90d', 'month', 'all'].includes(url.searchParams.get('range')) ? url.searchParams.get('range') : '30d';
+  const d = new Date(now), monthStart = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
+  const from = range === 'all' ? 0 : range === 'month' ? monthStart : now - ({ '7d': 7, '30d': 30, '90d': 90 }[range]) * DAY;
+  const { orders, comm } = await finTotals(env, fin);
+  const period = finCalc(orders, comm, fin, from, now + 1), all = finCalc(orders, comm, fin, 0, now + 1);
+  const entries = await finEntries(env);
+  const earnedAll = {}, earnedPeriod = {};
+  for (const [k] of FIN_BUCKETS) { earnedAll[k] = Math.max(0, all.distributable) * fin.split[k] / 100; earnedPeriod[k] = Math.max(0, period.distributable) * fin.split[k] / 100; }
+  const bal = finBalances(earnedAll, entries);
+  const spentIn = {}; for (const [k] of FIN_BUCKETS) spentIn[k] = 0;
+  for (const e of entries) if (e.kind === 'spend' && e.at >= from) spentIn[e.bucket] += e.amount_cents / 100;
+  const buckets = FIN_BUCKETS.map(([k, label]) => ({ key: k, label, pct: fin.split[k], earnedPeriod: round2(earnedPeriod[k]), spentPeriod: round2(spentIn[k]), balance: bal[k] }));
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    const s = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1), e = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i + 1, 1);
+    const m = finCalc(orders, comm, fin, s, e);
+    const spend = entries.filter((x) => x.kind === 'spend' && x.at >= s && x.at < e).reduce((t, x) => t + x.amount_cents / 100, 0);
+    const extra = entries.filter((x) => x.kind === 'income' && x.at >= s && x.at < e).reduce((t, x) => t + x.amount_cents / 100, 0);
+    months.push({ month: new Date(s).toISOString().slice(0, 7), orders: m.orders, in: round2(m.revenue + extra), fees: m.fees, commissions: m.commissions, spent: round2(spend), net: round2(m.revenue + extra - m.fees - m.commissions - spend) });
+  }
+  const byLevel = {};
+  for (const x of orders) if ((x.paid_at || 0) >= from && x.discount_usd > 0) { const k = x.level || 'none'; byLevel[k] = byLevel[k] || { orders: 0, saved: 0 }; byLevel[k].orders++; byLevel[k].saved = round2(byLevel[k].saved + x.discount_usd); }
+  let owed = { pending: 0, available: 0, paid: 0 };
+  try { for (const r of (await env.DB.prepare("SELECT status,SUM(amount_cents) AS c FROM m_ledger WHERE status<>'void' GROUP BY status").all()).results) if (r.status in owed) owed[r.status] = round2(r.c / 100); } catch { /* none yet */ }
+  const liability = round2(owed.pending + owed.available);
+  return json({ range, fin, period, all, buckets, months, byLevel, commissionsOwed: { ...owed, total: liability }, reserveCoversOwed: liability === 0 ? 100 : Math.min(999, Math.round(bal.reserve / liability * 100)), entries: entries.slice(0, 200).map((e) => ({ id: e.id, at: e.at, kind: e.kind, bucket: e.bucket, bucketTo: e.bucket_to, amount: cents2(e.amount_cents), note: e.note })), buckets_meta: FIN_BUCKETS.map(([k, l]) => ({ key: k, label: l })) });
+}
+async function adminFinanceEntry({ request, env }) {
+  const b = await readJSON(request, 2000), keys = FIN_BUCKETS.map((x) => x[0]);
+  if (b.action === 'delete') {
+    const id = Number(b.id); if (!Number.isInteger(id)) return json({ error: 'Unknown entry' }, 400);
+    await env.DB.prepare('DELETE FROM fin_entries WHERE id=?').bind(id).run(); await audit(env, request, 'finance.entry.delete', String(id), ''); return json({ ok: true });
+  }
+  if (b.action !== 'add') return json({ error: 'Unknown action' }, 400);
+  const kind = ['spend', 'income', 'move'].includes(b.kind) ? b.kind : '';
+  if (!kind) return json({ error: 'Choose spend, income or move.' }, 400);
+  if (!keys.includes(b.bucket)) return json({ error: 'Choose a bucket.' }, 400);
+  const bucketTo = kind === 'move' ? String(b.bucketTo || '') : '';
+  if (kind === 'move' && (!keys.includes(bucketTo) || bucketTo === b.bucket)) return json({ error: 'Choose a different bucket to move the money to.' }, 400);
+  const amount = Math.round(Number(b.amount) * 100);
+  if (!Number.isInteger(amount) || amount < 1 || amount > 100000000) return json({ error: 'Enter an amount between $0.01 and $1,000,000.' }, 400);
+  const note = clean(b.note, 160);
+  if (kind !== 'income' && note.length < 3) return json({ error: 'Add a short note saying what this is for.' }, 400);
+  let at = Date.now();
+  if (b.at) { const t = Date.parse(String(b.at)); if (isFinite(t) && t <= Date.now() + 86400000 && t > Date.UTC(2020, 0, 1)) at = t; }
+  if (kind !== 'income' && b.force !== true) {
+    const fin = await getFin(env), { orders, comm } = await finTotals(env, fin), all = finCalc(orders, comm, fin, 0, Date.now() + 1);
+    const earned = {}; for (const k of keys) earned[k] = Math.max(0, all.distributable) * fin.split[k] / 100;
+    const bal = finBalances(earned, await finEntries(env));
+    if (amount / 100 > bal[b.bucket]) return json({ error: 'That is more than the "' + FIN_BUCKETS.find((x) => x[0] === b.bucket)[1] + '" bucket holds ($' + Math.max(0, bal[b.bucket]).toFixed(2) + '). Move money in from another bucket first, or confirm that you want to go over.', over: true, balance: bal[b.bucket] }, 409);
+  }
+  await env.DB.prepare('INSERT INTO fin_entries(at,kind,bucket,bucket_to,amount_cents,note,created_at) VALUES(?,?,?,?,?,?,?)').bind(at, kind, b.bucket, bucketTo, amount, note, Date.now()).run();
+  await audit(env, request, 'finance.entry.' + kind, b.bucket, '$' + (amount / 100).toFixed(2));
+  return json({ ok: true });
+}
+async function adminFinanceSettings({ request, env }) {
+  if (request.method === 'GET') return json({ settings: await getFin(env), buckets: FIN_BUCKETS.map(([k, l]) => ({ key: k, label: l })) });
+  const b = await readJSON(request, 3000), s = b.settings || {}, out = { discounts: {}, split: {}, feePct: 0 };
+  for (const k of ['classic', 'futuristic', 'royal', 'favorite']) { const v = Number(s.discounts && s.discounts[k]); if (!isFinite(v) || v < 0 || v > 30) return json({ error: 'Discounts must be between 0% and 30%.' }, 400); out.discounts[k] = Math.round(v * 10) / 10; }
+  let sum = 0;
+  for (const [k] of FIN_BUCKETS) { const v = Number(s.split && s.split[k]); if (!isFinite(v) || v < 0 || v > 100) return json({ error: 'Each share must be between 0% and 100%.' }, 400); out.split[k] = Math.round(v * 10) / 10; sum += out.split[k]; }
+  if (Math.abs(sum - 100) > 0.05) return json({ error: 'The shares must add up to exactly 100%. They add up to ' + (Math.round(sum * 10) / 10) + '%.' }, 400);
+  const fp = Number(s.feePct); if (!isFinite(fp) || fp < 0 || fp > 10) return json({ error: 'The payment fee estimate must be between 0% and 10%.' }, 400);
+  out.feePct = Math.round(fp * 100) / 100;
+  await setSetting(env, 'fin_settings', out);
+  await audit(env, request, 'finance.settings', '', 'split and discounts');
+  return json({ ok: true, settings: out });
+}
+async function adminLevels({ request, env }) {
+  const fin = await getFin(env);
+  if (request.method === 'GET') {
+    let rules = []; try { rules = (await env.DB.prepare('SELECT level,rank,label,min_purchases,max_purchases,min_spend_usd,min_days,min_referrals,min_reviews,min_contributions FROM m_level_rules ORDER BY rank').all()).results; } catch { rules = []; }
+    return json({ rules: rules.map((r) => ({ ...r, discount: fin.discounts[r.level] || 0, perks: FIN_PERKS[r.level] || [] })) });
+  }
+  const b = await readJSON(request, 1500), lv = String(b.level || '');
+  if (!['futuristic', 'royal', 'favorite'].includes(lv)) return json({ error: 'Only Futuristic, Royal and Favorite have requirements to reach.' }, 400);
+  const days = Number(b.min_days), spend = Number(b.min_spend_usd), purchases = Number(b.min_purchases);
+  if (!Number.isInteger(days) || days < 0 || days > 3650) return json({ error: 'Account age must be 0 to 3650 days.' }, 400);
+  if (!isFinite(spend) || spend < 0 || spend > 1000000) return json({ error: 'Spending must be 0 to 1,000,000 dollars.' }, 400);
+  if (!Number.isInteger(purchases) || purchases < 1 || purchases > 100000) return json({ error: 'Purchases must be a whole number from 1.' }, 400);
+  await env.DB.prepare('UPDATE m_level_rules SET min_days=?,min_spend_usd=?,min_purchases=?,updated_at=? WHERE level=?').bind(days, round2(spend), purchases, Date.now(), lv).run();
+  await audit(env, request, 'finance.level', lv, days + ' days, $' + spend + ', ' + purchases + ' purchases');
+  return json({ ok: true });
+}
+async function levelsPublic({ env }) {
+  const fin = await getFin(env); let rules = [];
+  try { rules = (await env.DB.prepare('SELECT level,rank,label,min_purchases,min_spend_usd,min_days FROM m_level_rules ORDER BY rank').all()).results; } catch { rules = []; }
+  return json({ levels: rules.map((r) => ({ level: r.level, label: r.label, discount: fin.discounts[r.level] || 0, minPurchases: r.min_purchases, minSpend: r.min_spend_usd, minDays: r.min_days, perks: FIN_PERKS[r.level] || [] })) }, 200, { 'cache-control': 'public, max-age=60' });
+}
+
 async function markPaid(env, order, tx) {
   const r = await env.DB.prepare("UPDATE orders SET status='paid',paid_at=?,paystack_id=? WHERE ref=? AND status!='paid'").bind(Date.now(), String(tx.id || ''), order.ref).run();
+  if (r.meta.changes > 0) await recordFee(env, order, tx);
   return r.meta.changes > 0;
 }
 const flag = (env, order, why) => env.DB.prepare("UPDATE orders SET status='review',note=? WHERE ref=? AND status!='paid'").bind(why, order.ref).run();
@@ -607,6 +765,8 @@ async function checkout({ request, env }) {
     if (!p || p.status !== 'published') return json({ error: 'One of the items is no longer available.', item: id }, 400);
     lines.push({ id, title: p.t, usd: p.p });
   }
+  const disc = await memberDiscount(env, email);
+  applyDiscount(lines, disc.pct);
   if (checkoutCurrency(env) === 'USD') {
     // Charged in dollars: no exchange rate is used, so nothing can be converted or rounded up on the way.
     const cents = lines.reduce((s, l) => s + usdCents(l.usd), 0);
@@ -614,6 +774,7 @@ async function checkout({ request, env }) {
     const usdTotal = cents / 100;
     const ref = 'IBJ-' + rand(16);
     await env.DB.prepare('INSERT INTO orders(ref,email,items,usd_total,ngn_kobo,rate,rate_at,status,created_at) VALUES(?,?,?,?,?,?,?,?,?)').bind(ref, email, JSON.stringify(ids), usdTotal, 0, 1, Date.now(), 'pending', Date.now()).run();
+    await recordAdj(env, ref, disc, lines);
     const origin = new URL(request.url).origin;
     const r = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
@@ -625,7 +786,7 @@ async function checkout({ request, env }) {
       await env.DB.prepare("UPDATE orders SET status='failed',note='init_failed' WHERE ref=?").bind(ref).run();
       return json({ error: 'We could not start the payment. Please try again.' }, 502);
     }
-    return json({ ok: true, reference: ref, authorization_url: d.data.authorization_url, currency: 'USD', usdTotal, totalUsd: usdTotal, lines: lines.map((l) => ({ id: l.id, title: l.title, usd: l.usd })), notice: 'Your payment is processed in US dollars (USD). If your card is in another currency, your bank may convert the amount using its own rate and may add fees.' });
+    return json({ ok: true, reference: ref, authorization_url: d.data.authorization_url, currency: 'USD', usdTotal, totalUsd: usdTotal, discount: discountInfo(disc, lines), lines: lines.map((l) => ({ id: l.id, title: l.title, usd: l.usd, list: l.list })), notice: 'Your payment is processed in US dollars (USD). If your card is in another currency, your bank may convert the amount using its own rate and may add fees.' });
   }
   const fx = await getRate(env);
   if (!fx) return json({ error: 'Exchange rates are unavailable right now. Please try again shortly.' }, 503);
@@ -636,6 +797,7 @@ async function checkout({ request, env }) {
   const usdTotal = round2(lines.reduce((s, l) => s + l.usd, 0));
   const ref = 'IBJ-' + rand(16);
   await env.DB.prepare('INSERT INTO orders(ref,email,items,usd_total,ngn_kobo,rate,rate_at,status,created_at) VALUES(?,?,?,?,?,?,?,?,?)').bind(ref, email, JSON.stringify(ids), usdTotal, kobo, fx.ngn, fx.at, 'pending', Date.now()).run();
+  await recordAdj(env, ref, disc, lines);
   const origin = new URL(request.url).origin;
   const r = await fetch('https://api.paystack.co/transaction/initialize', {
     method: 'POST',
@@ -647,7 +809,7 @@ async function checkout({ request, env }) {
     await env.DB.prepare("UPDATE orders SET status='failed',note='init_failed' WHERE ref=?").bind(ref).run();
     return json({ error: 'We could not start the payment. Please try again.' }, 502);
   }
-  return json({ ok: true, reference: ref, authorization_url: d.data.authorization_url, currency: 'NGN', totalNgn, usdTotal, rate: fx.ngn, rateAt: fx.at, lines, notice: 'Your payment is processed in Nigerian naira (NGN). If your card is in another currency, your bank may convert the amount using its own rate and may add fees.' });
+  return json({ ok: true, reference: ref, authorization_url: d.data.authorization_url, currency: 'NGN', totalNgn, usdTotal, discount: discountInfo(disc, lines), rate: fx.ngn, rateAt: fx.at, lines, notice: 'Your payment is processed in Nigerian naira (NGN). If your card is in another currency, your bank may convert the amount using its own rate and may add fees.' });
 }
 
 async function verify({ request, env }, url) {
@@ -1934,56 +2096,6 @@ async function adminWork(ctx) {
   return json({ error: 'Unknown action' }, 400);
 }
 
-
-// ---------- Item pages for stories, novels and creator packs, served from the API so they work wherever the API works ----------
-const ITEM_SITE = 'https://ibjstudio.com';
-const escH = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ITEMLABEL = { novel: 'Novel', story: 'Story', pack: 'Creator pack' };
-const ITEMABOUT = { story: ['The complete written story.', 'The story plus starter prompts and a character sheet.', 'Every scene with its own picture and video prompt.'], pack: ['A fresh trending topic with angle and title ideas.', 'The topic plus a hook, script outline, and picture and video prompts.'], novel: ['Read it online in your Vault after you pay.'] };
-const ITEMCSS = ':root{color-scheme:dark;--bg:#0a0a0a;--panel:#151515;--ink:#f2f0eb;--mute:#a5a199;--gold:#d8bd8a;--line:#262626}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:300 16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}a{color:var(--gold)}h1,h2{font-family:Georgia,serif;font-weight:300;line-height:1.2;margin:0 0 .6rem}h1{font-size:clamp(1.6rem,5.5vw,2.4rem)}h2{font-size:1.35rem;margin-top:2rem}.wrap{width:min(1080px,100% - 2rem);margin-inline:auto}header.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;padding:1rem 0;border-bottom:1px solid var(--line)}.brand{letter-spacing:.18em;text-decoration:none;color:var(--ink)}.brand b{color:var(--gold)}header.top nav a{margin-left:1rem;font-size:.85rem;text-decoration:none}.crumbs{font-size:.8rem;color:var(--mute);margin:1.2rem 0}.crumbs a{text-decoration:none}.prod{display:grid;gap:1.6rem;grid-template-columns:1fr}@media(min-width:780px){.prod{grid-template-columns:1.1fr 1fr}}.pic{background:#000;border:1px solid var(--line);aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;overflow:hidden}.pic img{width:100%;height:100%;object-fit:cover}.pic img.logo{width:auto;max-width:60%;object-fit:contain}.kind{margin:0 0 .3rem;font-size:.72rem;letter-spacing:.2em;color:var(--gold);text-transform:uppercase}.price{margin:.4rem 0 1rem;font-size:1.5rem}.price small{font-size:.8rem;color:var(--mute)}.lead{color:var(--ink)}.muted{color:var(--mute)}.note{font-size:.8rem;color:var(--mute)}.row{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0}.btn{display:inline-block;padding:.85rem 1.5rem;background:var(--gold);color:#17130b;border:0;font:500 .85rem inherit;letter-spacing:.1em;text-decoration:none;cursor:pointer}.btn.ghost{background:none;color:var(--gold);border:1px solid var(--gold)}ul,ol{padding-left:1.2rem}li{margin:.3rem 0}.grid{list-style:none;padding:0;display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.card{background:var(--panel);border:1px solid var(--line);height:100%}.card a{display:block;text-decoration:none;color:var(--ink)}.card .t{aspect-ratio:4/3;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}.card .t img{width:100%;height:100%;object-fit:cover}.card .t img.logo{width:auto;max-width:55%;object-fit:contain}.card .b{padding:.8rem}.card h3{margin:0 0 .2rem;font:400 1rem Georgia,serif}.card .p{color:var(--gold)}.chips{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0}.chips a{display:inline-block;padding:.35rem .9rem;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-size:.85rem}footer{margin:3rem 0 2rem;padding-top:1.4rem;border-top:1px solid var(--line);font-size:.8rem;color:var(--mute)}footer a{margin-right:1rem}.tiers{display:grid;gap:.7rem;margin:1rem 0}.tier{display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:.9rem 1rem}.tier b{font-weight:400}.tier p{margin:.2rem 0 0;font-size:.85rem}.tp{display:flex;gap:.8rem;align-items:center;white-space:nowrap}.tp .amt{font-family:Georgia,serif;font-size:1.2rem}.cv{background:#000;border:1px solid var(--line);aspect-ratio:3/4;max-width:340px;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}.cv img{width:100%;height:100%;object-fit:cover}.cv .ph{padding:1.2rem;font-family:Georgia,serif;font-size:1.2rem;text-align:center;color:#fff}.notice{border:1px solid var(--line);background:var(--panel);padding:.8rem 1rem;font-size:.9rem;margin:1rem 0}.desc{white-space:pre-line}';
-const itemwa = (msg) => 'https://api.whatsapp.com/send?phone=2349026915027&text=' + encodeURIComponent(msg);
-async function itemLoad(env, id) {
-  let p = null;
-  try { p = await env.DB.prepare("SELECT p.id,p.title,p.description,p.price_usd,p.hub,p.niche,p.updated_at,b.author,b.cover FROM products p LEFT JOIN books b ON b.product_id=p.id WHERE p.id=? AND p.source='library' AND p.status='published'").bind(id).first(); } catch { return null; }
-  if (!p) return null;
-  let tiers = [];
-  try { tiers = (await env.DB.prepare("SELECT t.tier,t.label,t.product_id,pr.price_usd FROM library_tiers t JOIN products pr ON pr.id=t.product_id WHERE t.parent_id=? AND pr.status='published' ORDER BY t.sort").bind(id).all()).results.map((t) => ({ label: t.label, id: t.product_id, p: t.price_usd })); } catch { tiers = []; }
-  if (!tiers.length) tiers = [{ label: p.niche === 'story' ? 'Story only' : p.niche === 'pack' ? 'Topic only' : 'Digital novel', id: p.id, p: p.price_usd }];
-  return { p, tiers };
-}
-function itemPage(d) {
-  const { p, tiers } = d, type = ITEMLABEL[p.niche] ? p.niche : 'novel', url = ITEM_SITE + '/api/item/' + p.id;
-  const adult = p.hub === 'n-novels-dark-fantasy-romance';
-  const cover = p.cover ? (p.cover.startsWith('/') ? ITEM_SITE + p.cover : p.cover) : ITEM_SITE + '/og-image.jpg';
-  const desc = (p.description || (ITEMLABEL[type] + ' by IBJSTUDIO.')).replace(/\s+/g, ' ').slice(0, 155);
-  const about = ITEMABOUT[type] || [];
-  const rows = tiers.map((t, i) => '<div class="tier"><div><b>' + escH(t.label) + '</b><p class="muted">' + escH(about[i] || '') + '</p></div><div class="tp"><span class="amt">$' + Number(t.p).toFixed(2) + '</span><button class="btn" type="button" data-add data-id="' + escH(t.id) + '" data-t="' + escH(p.title + (tiers.length > 1 ? ': ' + t.label : '')) + '" data-p="' + Number(t.p) + '">Add to cart</button></div></div>').join('');
-  const from = Math.min(...tiers.map((t) => t.p));
-  const film = itemwa('Hello IBJSTUDIO, I would like "' + p.title + '" turned into an AI film.');
-  const custom = type === 'pack' ? '<a class="btn ghost" href="' + escH(itemwa('Hello, I have a topic and want a prompt.')) + '" target="_blank" rel="noopener">Your topic, our prompt: Request a prompt (from $9.99)</a>' : '';
-  const made = type === 'novel' ? '<a class="btn ghost" href="' + escH(itemwa('Hello, I would like a novel about\u2026')) + '" target="_blank" rel="noopener">Request a story</a>' : '<a class="btn ghost" href="' + escH(itemwa(type === 'pack' ? 'Hello, I want a video made for my channel.' : 'Hello, I have a film idea.')) + '" target="_blank" rel="noopener">Made for you: custom quote</a>';
-  const body = '<main class="wrap"><p class="crumbs"><a href="/#' + escH(p.hub) + '">&larr; Back</a></p><div class="prod"><div><div class="cv">' + (p.cover ? '<img src="' + escH(p.cover) + '" alt="Cover of ' + escH(p.title) + '">' : '<div class="ph">' + escH(p.title) + '</div>') + '</div></div><div>'
-    + '<p class="kind">' + escH(ITEMLABEL[type]) + '</p><h1>' + escH(p.title) + '</h1>' + (p.author ? '<p class="muted">by ' + escH(p.author) + '</p>' : '')
-    + (adult ? '<p class="notice"><b>18+ only.</b> Mature, dark themes. There is no explicit content.</p>' : '')
-    + '<p class="lead desc">' + escH(p.description || '') + '</p>'
-    + '<h2>' + (tiers.length > 1 ? 'Choose how you want it' : 'Get it') + '</h2><div class="tiers">' + rows + '</div>'
-    + '<p class="muted small">Digital product, nothing is shipped. After you pay it appears in your Vault to read' + (type === 'novel' ? ' and download.' : ' and copy.') + '</p>'
-    + '<div class="row"><a class="btn" href="' + escH(film) + '" target="_blank" rel="noopener">Turn it into a film</a><button class="btn ghost" id="share" type="button">SHARE</button></div>'
-    + '<div class="row">' + custom + made + '</div></div></div></main>';
-  const script = '<script>(function(){var K="ibjcart";document.querySelectorAll("[data-add]").forEach(function(b){b.addEventListener("click",function(){var c=[];try{c=JSON.parse(localStorage.getItem(K)||"[]")}catch(e){}if(!c.some(function(i){return i.id===b.dataset.id}))c.push({id:b.dataset.id,t:b.dataset.t,p:Number(b.dataset.p)});try{localStorage.setItem(K,JSON.stringify(c))}catch(e){}b.textContent="Added";location.href="/#n-cart"})});var s=document.getElementById("share");if(s)s.addEventListener("click",function(){var u=location.origin+location.pathname;if(navigator.share){navigator.share({title:document.title,url:u}).catch(function(){})}else{try{navigator.clipboard.writeText(u).then(function(){s.textContent="LINK COPIED"})}catch(e){window.prompt("Copy this link",u)}}})})();</script>';
-  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + escH(p.title) + ' | IBJSTUDIO</title><meta name="description" content="' + escH(desc) + '"><link rel="canonical" href="' + escH(url) + '"><meta name="robots" content="' + (adult ? 'noindex,nofollow' : 'index,follow,max-image-preview:large') + '"><meta name="theme-color" content="#0a0a0a">'
-    + '<meta property="og:type" content="website"><meta property="og:site_name" content="IBJSTUDIO"><meta property="og:title" content="' + escH(p.title) + ' | IBJSTUDIO"><meta property="og:description" content="' + escH(desc) + '"><meta property="og:url" content="' + escH(url) + '"><meta property="og:image" content="' + escH(cover) + '"><meta name="twitter:card" content="summary_large_image">'
-    + '<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" href="/favicon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><style>' + ITEMCSS + '</style></head><body><div class="wrap"><header class="top"><a class="brand" href="/"><b>IBJ</b>STUDIO</a><nav><a href="/#n-cart">Cart</a><a href="/#n-vault">My Vault</a></nav></header></div>' + body
-    + '<div class="wrap"><footer style="margin:3rem 0 2rem;padding-top:1.2rem;border-top:1px solid var(--line);font-size:.8rem;color:var(--mute)"><a href="/">Home</a> &nbsp; <a href="/p">All products</a><p>&copy; 2026 IBJSTUDIO. All rights reserved.</p></footer></div>' + script + '</body></html>';
-}
-
-const ITEM_HEAD = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' };
-async function itemPageRoute({ env }, id) {
-  if (!/^[a-z0-9-]{3,120}$/.test(id || '')) return null;
-  const d = await itemLoad(env, id);
-  return d ? new Response(itemPage(d), { status: 200, headers: ITEM_HEAD }) : null;
-}
-
 // ---------- Media: watermark, uploaded pictures, and optional R2 storage (videos and original files) ----------
 const WM_POS = ['bottom-right', 'bottom-left', 'bottom-center', 'top-right', 'top-left', 'top-center', 'center'];
 const WM_DEFAULT = { position: 'bottom-right', size: 22, opacity: 85, margin: 3, text: 'IBJSTUDIO', style: 'tiled' };
@@ -2162,8 +2274,8 @@ export async function onRequest(ctx) {
     if (path === '/api/catalog' && m === 'GET') return await catalogPublic(ctx);
     if (path === '/api/library' && m === 'GET') return await libraryPublic(ctx);
     if (path === '/api/work' && m === 'GET') return await workPublic(ctx);
-    if (path.startsWith('/api/item/') && (m === 'GET' || m === 'HEAD')) { const r = await itemPageRoute(ctx, decodeURIComponent(path.slice(10))); return r || new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found | IBJSTUDIO</title><body style="background:#0b0b0b;color:#f2f0eb;font-family:Georgia,serif;padding:2rem"><h1>Page not found</h1><p>We could not find that page. <a style="color:#d8bd8a" href="/p">Browse all products</a> or <a style="color:#d8bd8a" href="/">go to the homepage</a>.</p></body>', { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } }); }
     if (path === '/api/watermark' && m === 'GET') return await watermarkPublic(ctx);
+    if (path === '/api/levels' && m === 'GET') return await levelsPublic(ctx);
     if (path === '/api/media' && (m === 'GET' || m === 'HEAD')) return await serveMedia(ctx, url);
     if (path === '/api/reviews' && m === 'GET') return await reviewsPublic(ctx);
     if (path === '/api/review/mine' && m === 'GET') return await reviewMine(ctx);
@@ -2197,6 +2309,10 @@ export async function onRequest(ctx) {
       if (path === '/api/admin/prompts' && (m === 'GET' || m === 'POST')) return await adminPrompts(ctx, url);
       if (path === '/api/admin/orders' && m === 'GET') return await adminOrders(ctx);
       if (path === '/api/admin/cards' && (m === 'GET' || m === 'POST')) return await adminCards(ctx);
+      if (path === '/api/admin/finance' && m === 'GET') return await adminFinance(ctx, url);
+      if (path === '/api/admin/finance-entry' && m === 'POST') return await adminFinanceEntry(ctx);
+      if (path === '/api/admin/finance-settings' && (m === 'GET' || m === 'POST')) return await adminFinanceSettings(ctx);
+      if (path === '/api/admin/levels' && (m === 'GET' || m === 'POST')) return await adminLevels(ctx);
       if (path === '/api/admin/watermark' && m === 'POST') return await adminWatermark(ctx);
       if (path === '/api/admin/media' && m === 'GET') return await mediaList(ctx);
       if (path === '/api/admin/media' && m === 'POST') return await mediaUpload(ctx);
