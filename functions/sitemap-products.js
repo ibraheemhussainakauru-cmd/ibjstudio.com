@@ -15,6 +15,6 @@ export async function onRequest({ env }) {
   try { lib = (await env.DB.prepare("SELECT id,updated_at FROM products WHERE source='library' AND status='published' AND hub<>'n-novels-dark-fantasy-romance'").all()).results; } catch { lib = []; }
   const hubs = HUBS.filter((h) => items.some((i) => i.hub === h.id));
   const url = (loc, at) => '  <url>\n    <loc>' + loc + '</loc>\n    <lastmod>' + at + '</lastmod>\n  </url>\n';
-  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + hubs.map((h) => url(SITE + '/p/c/' + h.slug, '2026-11-29')).join('') + items.map((i) => url(SITE + '/p/' + i.slug, i.at)).join('') + lib.map((i) => url(SITE + '/p/' + i.id, day(i.updated_at))).join('') + '</urlset>\n';
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + hubs.map((h) => url(SITE + '/p/c/' + h.slug, '2026-11-29')).join('') + items.map((i) => url(SITE + '/p/' + i.slug, i.at)).join('') + lib.map((i) => url(SITE + '/api/item/' + i.id, day(i.updated_at))).join('') + '</urlset>\n';
   return new Response(xml, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=300' } });
 }
