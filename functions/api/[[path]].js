@@ -2096,6 +2096,56 @@ async function adminWork(ctx) {
   return json({ error: 'Unknown action' }, 400);
 }
 
+
+// ---------- Item pages for stories, novels and creator packs, served from the API so they work wherever the API works ----------
+const ITEM_SITE = 'https://ibjstudio.com';
+const escH = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ITEMLABEL = { novel: 'Novel', story: 'Story', pack: 'Creator pack' };
+const ITEMABOUT = { story: ['The complete written story.', 'The story plus starter prompts and a character sheet.', 'Every scene with its own picture and video prompt.'], pack: ['A fresh trending topic with angle and title ideas.', 'The topic plus a hook, script outline, and picture and video prompts.'], novel: ['Read it online in your Vault after you pay.'] };
+const ITEMCSS = ':root{color-scheme:dark;--bg:#0a0a0a;--panel:#151515;--ink:#f2f0eb;--mute:#a5a199;--gold:#d8bd8a;--line:#262626}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:300 16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}a{color:var(--gold)}h1,h2{font-family:Georgia,serif;font-weight:300;line-height:1.2;margin:0 0 .6rem}h1{font-size:clamp(1.6rem,5.5vw,2.4rem)}h2{font-size:1.35rem;margin-top:2rem}.wrap{width:min(1080px,100% - 2rem);margin-inline:auto}header.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;padding:1rem 0;border-bottom:1px solid var(--line)}.brand{letter-spacing:.18em;text-decoration:none;color:var(--ink)}.brand b{color:var(--gold)}header.top nav a{margin-left:1rem;font-size:.85rem;text-decoration:none}.crumbs{font-size:.8rem;color:var(--mute);margin:1.2rem 0}.crumbs a{text-decoration:none}.prod{display:grid;gap:1.6rem;grid-template-columns:1fr}@media(min-width:780px){.prod{grid-template-columns:1.1fr 1fr}}.pic{background:#000;border:1px solid var(--line);aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;overflow:hidden}.pic img{width:100%;height:100%;object-fit:cover}.pic img.logo{width:auto;max-width:60%;object-fit:contain}.kind{margin:0 0 .3rem;font-size:.72rem;letter-spacing:.2em;color:var(--gold);text-transform:uppercase}.price{margin:.4rem 0 1rem;font-size:1.5rem}.price small{font-size:.8rem;color:var(--mute)}.lead{color:var(--ink)}.muted{color:var(--mute)}.note{font-size:.8rem;color:var(--mute)}.row{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0}.btn{display:inline-block;padding:.85rem 1.5rem;background:var(--gold);color:#17130b;border:0;font:500 .85rem inherit;letter-spacing:.1em;text-decoration:none;cursor:pointer}.btn.ghost{background:none;color:var(--gold);border:1px solid var(--gold)}ul,ol{padding-left:1.2rem}li{margin:.3rem 0}.grid{list-style:none;padding:0;display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.card{background:var(--panel);border:1px solid var(--line);height:100%}.card a{display:block;text-decoration:none;color:var(--ink)}.card .t{aspect-ratio:4/3;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}.card .t img{width:100%;height:100%;object-fit:cover}.card .t img.logo{width:auto;max-width:55%;object-fit:contain}.card .b{padding:.8rem}.card h3{margin:0 0 .2rem;font:400 1rem Georgia,serif}.card .p{color:var(--gold)}.chips{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0}.chips a{display:inline-block;padding:.35rem .9rem;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-size:.85rem}footer{margin:3rem 0 2rem;padding-top:1.4rem;border-top:1px solid var(--line);font-size:.8rem;color:var(--mute)}footer a{margin-right:1rem}.tiers{display:grid;gap:.7rem;margin:1rem 0}.tier{display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:.9rem 1rem}.tier b{font-weight:400}.tier p{margin:.2rem 0 0;font-size:.85rem}.tp{display:flex;gap:.8rem;align-items:center;white-space:nowrap}.tp .amt{font-family:Georgia,serif;font-size:1.2rem}.cv{background:#000;border:1px solid var(--line);aspect-ratio:3/4;max-width:340px;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}.cv img{width:100%;height:100%;object-fit:cover}.cv .ph{padding:1.2rem;font-family:Georgia,serif;font-size:1.2rem;text-align:center;color:#fff}.notice{border:1px solid var(--line);background:var(--panel);padding:.8rem 1rem;font-size:.9rem;margin:1rem 0}.desc{white-space:pre-line}';
+const itemwa = (msg) => 'https://api.whatsapp.com/send?phone=2349026915027&text=' + encodeURIComponent(msg);
+async function itemLoad(env, id) {
+  let p = null;
+  try { p = await env.DB.prepare("SELECT p.id,p.title,p.description,p.price_usd,p.hub,p.niche,p.updated_at,b.author,b.cover FROM products p LEFT JOIN books b ON b.product_id=p.id WHERE p.id=? AND p.source='library' AND p.status='published'").bind(id).first(); } catch { return null; }
+  if (!p) return null;
+  let tiers = [];
+  try { tiers = (await env.DB.prepare("SELECT t.tier,t.label,t.product_id,pr.price_usd FROM library_tiers t JOIN products pr ON pr.id=t.product_id WHERE t.parent_id=? AND pr.status='published' ORDER BY t.sort").bind(id).all()).results.map((t) => ({ label: t.label, id: t.product_id, p: t.price_usd })); } catch { tiers = []; }
+  if (!tiers.length) tiers = [{ label: p.niche === 'story' ? 'Story only' : p.niche === 'pack' ? 'Topic only' : 'Digital novel', id: p.id, p: p.price_usd }];
+  return { p, tiers };
+}
+function itemPage(d) {
+  const { p, tiers } = d, type = ITEMLABEL[p.niche] ? p.niche : 'novel', url = ITEM_SITE + '/api/item/' + p.id;
+  const adult = p.hub === 'n-novels-dark-fantasy-romance';
+  const cover = p.cover ? (p.cover.startsWith('/') ? ITEM_SITE + p.cover : p.cover) : ITEM_SITE + '/og-image.jpg';
+  const desc = (p.description || (ITEMLABEL[type] + ' by IBJSTUDIO.')).replace(/\s+/g, ' ').slice(0, 155);
+  const about = ITEMABOUT[type] || [];
+  const rows = tiers.map((t, i) => '<div class="tier"><div><b>' + escH(t.label) + '</b><p class="muted">' + escH(about[i] || '') + '</p></div><div class="tp"><span class="amt">$' + Number(t.p).toFixed(2) + '</span><button class="btn" type="button" data-add data-id="' + escH(t.id) + '" data-t="' + escH(p.title + (tiers.length > 1 ? ': ' + t.label : '')) + '" data-p="' + Number(t.p) + '">Add to cart</button></div></div>').join('');
+  const from = Math.min(...tiers.map((t) => t.p));
+  const film = itemwa('Hello IBJSTUDIO, I would like "' + p.title + '" turned into an AI film.');
+  const custom = type === 'pack' ? '<a class="btn ghost" href="' + escH(itemwa('Hello, I have a topic and want a prompt.')) + '" target="_blank" rel="noopener">Your topic, our prompt: Request a prompt (from $9.99)</a>' : '';
+  const made = type === 'novel' ? '<a class="btn ghost" href="' + escH(itemwa('Hello, I would like a novel about\u2026')) + '" target="_blank" rel="noopener">Request a story</a>' : '<a class="btn ghost" href="' + escH(itemwa(type === 'pack' ? 'Hello, I want a video made for my channel.' : 'Hello, I have a film idea.')) + '" target="_blank" rel="noopener">Made for you: custom quote</a>';
+  const body = '<main class="wrap"><p class="crumbs"><a href="/#' + escH(p.hub) + '">&larr; Back</a></p><div class="prod"><div><div class="cv">' + (p.cover ? '<img src="' + escH(p.cover) + '" alt="Cover of ' + escH(p.title) + '">' : '<div class="ph">' + escH(p.title) + '</div>') + '</div></div><div>'
+    + '<p class="kind">' + escH(ITEMLABEL[type]) + '</p><h1>' + escH(p.title) + '</h1>' + (p.author ? '<p class="muted">by ' + escH(p.author) + '</p>' : '')
+    + (adult ? '<p class="notice"><b>18+ only.</b> Mature, dark themes. There is no explicit content.</p>' : '')
+    + '<p class="lead desc">' + escH(p.description || '') + '</p>'
+    + '<h2>' + (tiers.length > 1 ? 'Choose how you want it' : 'Get it') + '</h2><div class="tiers">' + rows + '</div>'
+    + '<p class="muted small">Digital product, nothing is shipped. After you pay it appears in your Vault to read' + (type === 'novel' ? ' and download.' : ' and copy.') + '</p>'
+    + '<div class="row"><a class="btn" href="' + escH(film) + '" target="_blank" rel="noopener">Turn it into a film</a><button class="btn ghost" id="share" type="button">SHARE</button></div>'
+    + '<div class="row">' + custom + made + '</div></div></div></main>';
+  const script = '<script>(function(){var K="ibjcart";document.querySelectorAll("[data-add]").forEach(function(b){b.addEventListener("click",function(){var c=[];try{c=JSON.parse(localStorage.getItem(K)||"[]")}catch(e){}if(!c.some(function(i){return i.id===b.dataset.id}))c.push({id:b.dataset.id,t:b.dataset.t,p:Number(b.dataset.p)});try{localStorage.setItem(K,JSON.stringify(c))}catch(e){}b.textContent="Added";location.href="/#n-cart"})});var s=document.getElementById("share");if(s)s.addEventListener("click",function(){var u=location.origin+location.pathname;if(navigator.share){navigator.share({title:document.title,url:u}).catch(function(){})}else{try{navigator.clipboard.writeText(u).then(function(){s.textContent="LINK COPIED"})}catch(e){window.prompt("Copy this link",u)}}})})();</script>';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + escH(p.title) + ' | IBJSTUDIO</title><meta name="description" content="' + escH(desc) + '"><link rel="canonical" href="' + escH(url) + '"><meta name="robots" content="' + (adult ? 'noindex,nofollow' : 'index,follow,max-image-preview:large') + '"><meta name="theme-color" content="#0a0a0a">'
+    + '<meta property="og:type" content="website"><meta property="og:site_name" content="IBJSTUDIO"><meta property="og:title" content="' + escH(p.title) + ' | IBJSTUDIO"><meta property="og:description" content="' + escH(desc) + '"><meta property="og:url" content="' + escH(url) + '"><meta property="og:image" content="' + escH(cover) + '"><meta name="twitter:card" content="summary_large_image">'
+    + '<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" href="/favicon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><style>' + ITEMCSS + '</style></head><body><div class="wrap"><header class="top"><a class="brand" href="/"><b>IBJ</b>STUDIO</a><nav><a href="/#n-cart">Cart</a><a href="/#n-vault">My Vault</a></nav></header></div>' + body
+    + '<div class="wrap"><footer style="margin:3rem 0 2rem;padding-top:1.2rem;border-top:1px solid var(--line);font-size:.8rem;color:var(--mute)"><a href="/">Home</a> &nbsp; <a href="/p">All products</a><p>&copy; 2026 IBJSTUDIO. All rights reserved.</p></footer></div>' + script + '</body></html>';
+}
+
+const ITEM_HEAD = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' };
+async function itemPageRoute({ env }, id) {
+  if (!/^[a-z0-9-]{3,120}$/.test(id || '')) return null;
+  const d = await itemLoad(env, id);
+  return d ? new Response(itemPage(d), { status: 200, headers: ITEM_HEAD }) : null;
+}
+
 // ---------- Media: watermark, uploaded pictures, and optional R2 storage (videos and original files) ----------
 const WM_POS = ['bottom-right', 'bottom-left', 'bottom-center', 'top-right', 'top-left', 'top-center', 'center'];
 const WM_DEFAULT = { position: 'bottom-right', size: 22, opacity: 85, margin: 3, text: 'IBJSTUDIO', style: 'tiled' };
@@ -2274,6 +2324,7 @@ export async function onRequest(ctx) {
     if (path === '/api/catalog' && m === 'GET') return await catalogPublic(ctx);
     if (path === '/api/library' && m === 'GET') return await libraryPublic(ctx);
     if (path === '/api/work' && m === 'GET') return await workPublic(ctx);
+    if (path.startsWith('/api/item/') && (m === 'GET' || m === 'HEAD')) { const r = await itemPageRoute(ctx, decodeURIComponent(path.slice(10))); return r || new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found | IBJSTUDIO</title><body style="background:#0b0b0b;color:#f2f0eb;font-family:Georgia,serif;padding:2rem"><h1>Page not found</h1><p>We could not find that page. <a style="color:#d8bd8a" href="/p">Browse all products</a> or <a style="color:#d8bd8a" href="/">go to the homepage</a>.</p></body>', { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } }); }
     if (path === '/api/watermark' && m === 'GET') return await watermarkPublic(ctx);
     if (path === '/api/levels' && m === 'GET') return await levelsPublic(ctx);
     if (path === '/api/media' && (m === 'GET' || m === 'HEAD')) return await serveMedia(ctx, url);
