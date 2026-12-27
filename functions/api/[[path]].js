@@ -1538,14 +1538,16 @@ async function adminImage({ request, env }) {
   await audit(env, request, 'image.upload', typeof b !== 'undefined' && b ? String(b.id || b.key || b.code || b.platform || b.action || '') : '', '');
   return json({ ok: true, url });
 }
-async function serveImage({ env }, url) {
+async function serveImage({ env, request }, url) {
   const id = url.searchParams.get('id') || '';
   if (!/^((book|card|media)-[a-z0-9-]{3,80}|watermark)$/.test(id)) return json({ error: 'Not found' }, 404);
-  const r = await env.DB.prepare('SELECT mime,data_b64 FROM site_images WHERE id=?').bind(id).first();
+  const r = await env.DB.prepare('SELECT mime,data_b64,updated_at FROM site_images WHERE id=?').bind(id).first();
   if (!r) return json({ error: 'Not found' }, 404);
+  const etag = 'W/"' + (r.updated_at || 0) + '"';
+  if (request && request.headers && request.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers: { etag, 'cache-control': 'public, max-age=300' } });
   const bin = atob(r.data_b64), bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new Response(bytes, { headers: { 'content-type': r.mime, 'cache-control': id.startsWith('media-') ? 'public, max-age=31536000, immutable' : 'public, max-age=300', 'x-content-type-options': 'nosniff' } });
+  return new Response(bytes, { headers: { 'content-type': r.mime, etag, 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff' } });
 }
 
 // ---------- Stage A: on-site reviews (verified buyers only, approved by the admin) and editable site text ----------
@@ -2231,6 +2233,18 @@ async function mediaOriginal({ request, env }, url) {
   }
   return json({ error: 'No original was saved for this picture.' }, 404);
 }
+async function mediaRewatermark({ request, env }) {
+  const b = await readJSON(request, 3900000), id = String((b && b.id) || '');
+  if (!/^media-[a-f0-9]{12}$/.test(id)) return json({ error: 'Unknown picture' }, 400);
+  const row = await env.DB.prepare("SELECT id FROM media WHERE id=? AND kind='image'").bind(id).first();
+  if (!row) return json({ error: 'Picture not found' }, 404);
+  if (!b64ok(b.data_b64, 'image/jpeg', 1950000)) return json({ error: 'The new picture is not valid or is too large.' }, 400);
+  const now = Date.now();
+  await env.DB.prepare("UPDATE site_images SET mime='image/jpeg',data_b64=?,updated_at=? WHERE id=?").bind(b.data_b64, now, id).run();
+  await env.DB.prepare('UPDATE media SET mime=?,bytes=? WHERE id=?').bind('image/jpeg', Math.floor(b.data_b64.length * 0.75), id).run();
+  await audit(env, request, 'media.rewatermark', id, '').catch(() => {});
+  return json({ ok: true, id });
+}
 async function mediaDelete({ request, env }) {
   const b = await readJSON(request, 400), id = String(b.id || '');
   if (!/^(media-[a-f0-9]{12}|pub\/[a-f0-9]{12}\.(mp4|webm|mov))$/.test(id)) return json({ error: 'Unknown file' }, 400);
@@ -2368,6 +2382,7 @@ export async function onRequest(ctx) {
       if (path === '/api/admin/media' && m === 'GET') return await mediaList(ctx);
       if (path === '/api/admin/media' && m === 'POST') return await mediaUpload(ctx);
       if (path === '/api/admin/media-original' && (m === 'GET' || m === 'PUT')) return await mediaOriginal(ctx, url);
+      if (path === '/api/admin/media-rewm' && m === 'POST') return await mediaRewatermark(ctx);
       if (path === '/api/admin/media-delete' && m === 'POST') return await mediaDelete(ctx);
       if (path === '/api/admin/video' && m === 'PUT') return await videoUpload(ctx);
       if (path === '/api/admin/storage' && (m === 'GET' || m === 'POST')) return await adminStorage(ctx);
