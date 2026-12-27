@@ -307,7 +307,7 @@ var AUDIT_LABEL={'product.import':'Imported products','product.create':'Created 
 function loadActivity(){var q=$('au_q').value;api('/api/admin/audit'+(q?'?q='+encodeURIComponent(q):'')).then(function(x){if(x.s!==200)return;var l=$('au_list');l.innerHTML='';(x.j.entries||[]).forEach(function(e){var r=el('div','pm');r.style.gridTemplateColumns='1fr';r.appendChild(el('p',null,(AUDIT_LABEL[e.action]||e.action)+(e.target?': '+e.target:'')));r.appendChild(el('p','muted small',when(e.at)+(e.detail?' · '+e.detail:'')));l.appendChild(r)});if(!(x.j.entries||[]).length)l.appendChild(el('p','muted','Nothing recorded yet.'))})}
 $('au_q').onchange=loadActivity;
 /* ---------- Media: watermark, picture library, uploads ---------- */
-var WM={settings:{position:'bottom-right',size:22,opacity:85,margin:3,text:'IBJ STUDIO'},img:null,url:null,r2:{bound:false,enabled:false}};
+var WM={settings:{position:'bottom-right',size:22,opacity:85,margin:3,text:'IBJSTUDIO'},img:null,url:null,r2:{bound:false,enabled:false}};
 function loadWm(){return api('/api/watermark').then(function(x){if(x.s!==200)return;WM.settings=x.j.settings;WM.url=x.j.url;return new Promise(function(res){if(!x.j.url){WM.img=null;return res()}var im=new Image();im.onload=function(){WM.img=im;res()};im.onerror=function(){WM.img=null;res()};im.src=x.j.url})})}
 var WMFONT='Verdana, "DejaVu Sans", "Helvetica Neue", Arial, sans-serif';
 function wmLetters(ctx,f){if('letterSpacing' in ctx)ctx.letterSpacing=(f*0.12)+'px'}
@@ -355,6 +355,20 @@ function drawMedia(list){var box=$('media');box.innerHTML='';
  var up=el('input');up.type='file';up.accept='image/png,image/webp';up.id='wm_file';var ub=el('button','btn','Upload or replace watermark file');ub.type='button';ub.onclick=function(){up.click()};up.style.display='none';row.appendChild(ub);row.appendChild(up);
  var rm=el('button','btn','Remove watermark file');rm.type='button';rm.id='wm_remove';row.appendChild(rm);box.appendChild(row);
  var msg=el('p','small');msg.id='wm_msg';msg.setAttribute('role','status');box.appendChild(msg);
+ var rw=el('div','row');var rwb=el('button','btn','Re-apply the watermark to all my pictures');rwb.type='button';rwb.id='wm_reapply';rw.appendChild(rwb);box.appendChild(rw);
+ var rwm=el('p','small');rwm.id='wm_rmsg';rwm.setAttribute('role','status');box.appendChild(rwm);
+ rwb.onclick=function(){if(JSON.stringify(S)!==JSON.stringify(WM.settings)){rwm.className='small err';rwm.textContent='Press "Save watermark settings" first, so the pictures are redone with the settings you see.';return}
+  rwm.className='small';rwm.textContent='Checking your pictures…';
+  api('/api/admin/media').then(function(x){var list=((x.j&&x.j.media)||[]).filter(function(m){return m.kind==='image'}),can=list.filter(function(m){return m.orig_mode==='d1'||m.orig_mode==='r2'}),skip=list.length-can.length;
+   if(!can.length){rwm.textContent=list.length?'None of your '+list.length+' uploaded pictures has a saved original, so they cannot be redone. Upload them again to give them the new watermark.':'You have no uploaded pictures yet.';return}
+   if(!confirm('Redo '+can.length+' picture'+(can.length===1?'':'s')+' with the current watermark?'+(skip?' '+skip+' more have no saved original and will be skipped.':'')+' This can take a minute.'))return;
+   var i=0;(function next(){if(i>=can.length){rwm.className='small ok';rwm.textContent='Done. '+can.length+' picture'+(can.length===1?'':'s')+' now '+(can.length===1?'carries':'carry')+' the current watermark.'+(skip?' '+skip+' skipped (no saved original).':'');return}
+    var m=can[i];rwm.textContent='Working on picture '+(i+1)+' of '+can.length+'…';
+    fetch('/api/admin/media-original?id='+encodeURIComponent(m.id),{credentials:'same-origin'}).then(function(r){if(!r.ok)throw new Error('the original could not be read');return r.blob()})
+    .then(function(b){return processPicture(new File([b],m.id+'.jpg',{type:b.type||'image/jpeg'}),true)})
+    .then(function(p){return api('/api/admin/media-rewm',{method:'POST',body:{id:m.id,data_b64:p.wm}})})
+    .then(function(y){if(y.s!==200)throw new Error((y.j&&y.j.error)||'it could not be saved');i++;next()})
+    .catch(function(e){rwm.className='small err';rwm.textContent='Stopped at picture '+(i+1)+' of '+can.length+': '+e.message+'. The ones before it were redone.'})})()})}
  sv.onclick=function(){api('/api/admin/watermark',{method:'POST',body:{settings:S}}).then(function(x){msg.className=x.s===200?'small ok':'small err';msg.textContent=x.s===200?'Saved. New uploads use these settings.':(x.j.error||'Could not save.');if(x.s===200)WM.settings=JSON.parse(JSON.stringify(S))})};
  up.onchange=function(){var f=up.files[0];if(!f)return;if(!/^image\/(png|webp)$/.test(f.type)){msg.className='small err';msg.textContent='Please choose a PNG or WebP file.';return}if(f.size>400000){msg.className='small err';msg.textContent='That file is over 400 KB. Please use a smaller watermark.';return}
   fileDataUrl(f).then(function(d){return api('/api/admin/image',{method:'POST',body:{id:'watermark',mime:f.type,data_b64:d.split(',')[1]}})}).then(function(x){if(x.s!==200){msg.className='small err';msg.textContent=x.j.error||'Upload failed.';return}msg.className='small ok';msg.textContent='Watermark uploaded.';return loadWm().then(paint)})};
