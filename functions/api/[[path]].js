@@ -1286,6 +1286,8 @@ async function vaultPrompt({ request, env }, url) {
   if (chosen) { const v = have.get(sel); label = chosen.label; instructions = (v && v.instructions) || HOWTO[sel] || HOWTO.other; adapted = v ? v.content : null; }
   return json({ id, title: prod.t, kind, original: orig ? orig.content : null, platforms, selected: chosen ? sel : null, label, adapted, instructions });
 }
+// file type from the first base64 characters: PDF, Word .docx, old Word .doc
+const fileKind = (b64) => b64.startsWith('JVBER') ? ['pdf', 'application/pdf'] : b64.startsWith('UEsDB') ? ['docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'] : b64.startsWith('0M8R4') ? ['doc', 'application/msword'] : null;
 async function vaultBook({ request, env }, url) {
   const c = await vaultCustomer(request, env);
   if (!c) return json({ error: 'Please sign in.' }, 401);
@@ -1305,7 +1307,7 @@ async function vaultBookPdf({ request, env }, url) {
   const bin = atob(b.pdf_b64), bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   const name = String(b.title || 'book').replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/\s+/g, '-') || 'book';
-  return new Response(bytes, { headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${name}.pdf"`, 'cache-control': 'private, no-store' } });
+  return new Response(bytes, { headers: { 'content-type': (fileKind(b.pdf_b64) || ['pdf', 'application/pdf'])[1], 'content-disposition': `attachment; filename="${name}.${(fileKind(b.pdf_b64) || ['pdf'])[0]}"`, 'cache-control': 'private, no-store' } });
 }
 async function adminVariants({ request, env }, url) {
   if (request.method === 'GET') {
@@ -1670,7 +1672,7 @@ const slugify = (x) => String(x).toLowerCase().replace(/&/g, ' and ').replace(/[
 const PRODUCT_STATUS = ['published', 'hidden', 'archived'];
 const okPath = (p) => (/^\/?[A-Za-z0-9._\/-]{1,120}$/.test(p) && !p.includes('..')) || /^\/api\/(img\?id|media\?key)=[A-Za-z0-9._\/-]{3,120}$/.test(p);
 async function soldCount(env, id) {
-  const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE status IN ('paid','pending') AND items LIKE ?").bind('%"' + id + '"%').first();
+  const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE status IN ('paid','pending') AND instr(items, ?) > 0").bind('"' + id + '"').first();
   return r ? r.n : 0;
 }
 async function catalogPublic({ env }) {
@@ -1839,7 +1841,7 @@ const LIB_TIERS = {
 async function tierMapFor(env) {
   const out = {};
   try {
-    const rows = (await env.DB.prepare("SELECT t.parent_id,t.tier,t.product_id,t.label,t.on_sale,t.sort,p.price_usd,p.status,LENGTH(b.body) AS chars FROM library_tiers t JOIN products p ON p.id=t.product_id LEFT JOIN books b ON b.product_id=t.product_id WHERE p.status<>'deleted' ORDER BY t.sort").all()).results;
+    const rows = (await env.DB.prepare("SELECT t.parent_id,t.tier,t.product_id,t.label,t.on_sale,t.sort,p.price_usd,p.status,LENGTH(b.body) AS chars,(b.pdf_b64 IS NOT NULL AND b.pdf_b64<>'') AS pdf FROM library_tiers t JOIN products p ON p.id=t.product_id LEFT JOIN books b ON b.product_id=t.product_id WHERE p.status<>'deleted' ORDER BY t.sort").all()).results;
     for (const r of rows) (out[r.parent_id] = out[r.parent_id] || []).push(r);
   } catch { /* table not created yet */ }
   return out;
@@ -1857,7 +1859,7 @@ async function libraryPublic({ env }) {
   return json({ items }, 200, { 'cache-control': 'public, max-age=30' });
 }
 async function paidCount(env, id) {
-  const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE status='paid' AND items LIKE ?").bind('%"' + id + '"%').first();
+  const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE status='paid' AND instr(items, ?) > 0").bind('"' + id + '"').first();
   return r ? r.n : 0;
 }
 async function saveTiers(env, P, wanted, now) {
@@ -1880,9 +1882,9 @@ async function saveTiers(env, P, wanted, now) {
       const text = typeof w.text === 'string' && w.text.trim() ? w.text.slice(0, 900000) : null;
       const status = P.status === 'published' ? 'published' : 'hidden';
       if (cur) {
-        const prev = await env.DB.prepare('SELECT body FROM books WHERE product_id=?').bind(cur.product_id).first();
+        const prev = await env.DB.prepare("SELECT body,(pdf_b64 IS NOT NULL AND pdf_b64<>'') AS pdf FROM books WHERE product_id=?").bind(cur.product_id).first();
         const body = text !== null ? text : (prev ? prev.body || '' : '');
-        if (status === 'published' && !body.trim()) return d.label + ': add the text buyers receive, or turn this option off.';
+        if (status === 'published' && !body.trim() && !(prev && prev.pdf)) return d.label + ': add the text or a file buyers receive, or turn this option off.';
         await env.DB.prepare('UPDATE products SET title=?,description=?,price_usd=?,hub=?,niche=?,status=?,updated_at=? WHERE id=?').bind(title, P.description, cents / 100, P.hub, P.type, status, now, cur.product_id).run();
         await env.DB.prepare('UPDATE books SET title=?,author=?,blurb=?,cover=?,body=?,updated_at=? WHERE product_id=?').bind(title, P.author, P.description, P.cover, body, now, cur.product_id).run();
         await env.DB.prepare('UPDATE library_tiers SET on_sale=1,label=?,sort=? WHERE parent_id=? AND tier=?').bind(d.label, sort, P.id, d.k).run();
@@ -1918,7 +1920,7 @@ async function adminLibrary(ctx) {
     const items = [];
     for (const r of rows) {
       const tiers = [];
-      for (const t of (tm[r.id] || [])) if (t.product_id !== r.id) tiers.push({ k: t.tier, id: t.product_id, label: t.label, price: t.price_usd, onSale: !!t.on_sale, chars: t.chars || 0, status: t.status, sold: await paidCount(env, t.product_id) });
+      for (const t of (tm[r.id] || [])) if (t.product_id !== r.id) tiers.push({ k: t.tier, id: t.product_id, label: t.label, price: t.price_usd, onSale: !!t.on_sale, chars: t.chars || 0, pdf: !!t.pdf, status: t.status, sold: await paidCount(env, t.product_id) });
       items.push({ id: r.id, title: r.title, description: r.description, price: r.price_usd, hub: r.hub, type: r.niche, status: r.status, author: r.author || '', cover: r.cover || '', chars: r.chars || 0, pdf: !!r.pdf, sold: await paidCount(env, r.id), updatedAt: r.updated_at, tiers });
     }
     const legacy = [];
@@ -1950,6 +1952,7 @@ async function adminLibrary(ctx) {
     let pdf = null;
     if (typeof b.pdf_b64 === 'string' && b.pdf_b64) {
       if (b.pdf_b64.length > 1400000 || !/^[A-Za-z0-9+/=]+$/.test(b.pdf_b64)) return json({ error: 'That PDF is too large (about 1 MB at most) or not valid. Use the text instead, or a smaller PDF.' }, 400);
+      if (!fileKind(b.pdf_b64)) return json({ error: 'Choose a PDF or Word file.' }, 400);
       pdf = b.pdf_b64;
     }
     let id = clean(b.id, 120), existing = null;
@@ -1965,6 +1968,7 @@ async function adminLibrary(ctx) {
     const bodyFinal = text !== null ? text : (prev ? prev.body || '' : '');
     const pdfFinal = pdf || (prev ? prev.pdf_b64 : null);
     if (status === 'published' && !bodyFinal.trim() && !pdfFinal) return json({ error: 'Add the text or a PDF before publishing. This is what buyers receive after they pay.' }, 400);
+    if (bodyFinal.length + (pdfFinal || '').length > 1900000) return json({ error: 'The text and file together are too large. Use a smaller file, or upload only the file.' }, 400);
     // check every extra option before anything is saved, so a mistake never leaves a half-saved item (preCheck)
     if (b.tiers && typeof b.tiers === 'object') {
       for (const d of (LIB_TIERS[type] || []).filter((x) => !x.main)) {
@@ -1974,8 +1978,8 @@ async function adminLibrary(ctx) {
         if (!Number.isInteger(c2) || c2 < 100 || c2 > 99900) return json({ error: d.label + ': the price must be between $1.00 and $999.00.' }, 400);
         if (status === 'published' && !(typeof w.text === 'string' && w.text.trim())) {
           let has = false;
-          try { const cur = await env.DB.prepare('SELECT product_id FROM library_tiers WHERE parent_id=? AND tier=?').bind(id, d.k).first(); if (cur) { const bk = await env.DB.prepare('SELECT LENGTH(body) AS n FROM books WHERE product_id=?').bind(cur.product_id).first(); has = !!(bk && bk.n > 0); } } catch { /* table not created yet */ }
-          if (!has) return json({ error: d.label + ': add the text buyers receive, or untick this option.' }, 400);
+          try { const cur = await env.DB.prepare('SELECT product_id FROM library_tiers WHERE parent_id=? AND tier=?').bind(id, d.k).first(); if (cur) { const bk = await env.DB.prepare('SELECT LENGTH(body) AS n,LENGTH(pdf_b64) AS f FROM books WHERE product_id=?').bind(cur.product_id).first(); has = !!(bk && (bk.n > 0 || bk.f > 0)); } } catch { /* table not created yet */ }
+          if (!has) return json({ error: d.label + ': add the text or a file buyers receive, or untick this option.' }, 400);
         }
       }
     }
@@ -1992,6 +1996,17 @@ async function adminLibrary(ctx) {
     if (terr) return json({ error: terr, id, partial: true }, 400);
     await audit(env, request, 'library.save', id, type + ' ' + status).catch(() => {});
     return json({ ok: true, id, created: !existing });
+  }
+
+  if (act === 'file') {
+    const id = clean(b.id, 120), tier = clean(b.tier, 40), f = typeof b.file_b64 === 'string' ? b.file_b64 : '';
+    if (f.length > 1400000 || !/^[A-Za-z0-9+/=]+$/.test(f) || !fileKind(f)) return json({ error: 'Choose a PDF or Word file of about 1 MB at most.' }, 400);
+    const t = await env.DB.prepare("SELECT t.product_id,LENGTH(b.body) AS n FROM library_tiers t JOIN products p ON p.id=t.parent_id JOIN books b ON b.product_id=t.product_id WHERE t.parent_id=? AND t.tier=? AND p.source='library'").bind(id, tier).first();
+    if (!t) return json({ error: 'Option not found. Save the item again.' }, 404);
+    if ((t.n || 0) + f.length > 1900000) return json({ error: 'The text and file together are too large. Use a smaller file.' }, 400);
+    await env.DB.prepare('UPDATE books SET pdf_b64=?,updated_at=? WHERE product_id=?').bind(f, now, t.product_id).run();
+    await audit(env, request, 'library.file', t.product_id, fileKind(f)[0]).catch(() => {});
+    return json({ ok: true });
   }
 
   if (act === 'status' || act === 'delete') {
