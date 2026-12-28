@@ -767,7 +767,7 @@ async function checkout({ request, env }) {
   }
   const disc = await memberDiscount(env, email);
   applyDiscount(lines, disc.pct);
-  if (checkoutCurrency(env) === 'USD') {
+  if (b.method !== 'ngn' && checkoutCurrency(env) === 'USD') {
     // Charged in dollars: no exchange rate is used, so nothing can be converted or rounded up on the way.
     const cents = lines.reduce((s, l) => s + usdCents(l.usd), 0);
     if (!Number.isInteger(cents) || cents < 100) return json({ error: 'We could not price this order. Please try again.' }, 400);
@@ -802,14 +802,14 @@ async function checkout({ request, env }) {
   const r = await fetch('https://api.paystack.co/transaction/initialize', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + env.PAYSTACK_SECRET_KEY, 'content-type': 'application/json' },
-    body: JSON.stringify({ email, amount: kobo, currency: 'NGN', reference: ref, callback_url: origin + '/order', metadata: { order_ref: ref, items: ids, source: 'ibjstudio.com' } }),
+    body: JSON.stringify({ email, amount: kobo, currency: 'NGN', channels: ['card', 'bank_transfer'], reference: ref, callback_url: origin + '/order', metadata: { order_ref: ref, items: ids, source: 'ibjstudio.com' } }),
   });
   const d = await r.json().catch(() => null);
   if (!r.ok || !d || !d.status || !d.data?.authorization_url) {
     await env.DB.prepare("UPDATE orders SET status='failed',note='init_failed' WHERE ref=?").bind(ref).run();
     return json({ error: 'We could not start the payment. Please try again.' }, 502);
   }
-  return json({ ok: true, reference: ref, authorization_url: d.data.authorization_url, currency: 'NGN', totalNgn, usdTotal, discount: discountInfo(disc, lines), rate: fx.ngn, rateAt: fx.at, lines, notice: 'Your payment is processed in Nigerian naira (NGN). If your card is in another currency, your bank may convert the amount using its own rate and may add fees.' });
+  return json({ ok: true, reference: ref, authorization_url: d.data.authorization_url, currency: 'NGN', totalNgn, usdTotal, discount: discountInfo(disc, lines), rate: fx.ngn, rateAt: fx.at, lines, notice: 'Your payment is processed in Nigerian naira (NGN). If your card is in another currency, your bank may convert the amount using its own rate and may add fees. For bank transfer, send the exact amount within the time Paystack shows.' });
 }
 
 async function verify({ request, env }, url) {
@@ -823,8 +823,8 @@ async function verify({ request, env }, url) {
     const res = checkTx(order, tx);
     if (res === 'ok') await markPaid(env, order, tx);
     else if (/mismatch|^currency_not_/.test(res)) { await flag(env, order, res); return json({ status: 'review', message: 'We received your payment but need to check it. We will contact you.' }); }
-    else if (tx && ['failed', 'abandoned', 'reversed'].includes(tx.status)) return json({ status: 'failed', message: 'The payment was not completed.' });
-    else return json({ status: 'pending', message: 'We are still waiting for confirmation from Paystack.' });
+    else if (tx && ['failed', 'abandoned', 'reversed'].includes(tx.status)) return json({ status: 'failed', message: 'The payment is not confirmed. If you sent a bank transfer, do not pay again: wait a few minutes and reload this page.' });
+    else return json({ status: 'pending', message: 'We are still waiting for confirmation from Paystack. If you have paid, do not pay again: reload this page in a few minutes.' });
   }
   const fresh = await getOrder(env, ref);
   const idrow = await awardForOrder(env, fresh);
@@ -844,8 +844,8 @@ async function webhook({ request, env }) {
   try { ev = JSON.parse(raw); } catch { return json({ error: 'bad json' }, 400); }
   const data = ev.data || {};
   const eid = String(ev.event) + ':' + String(data.id || data.reference || '');
-  const ins = await env.DB.prepare('INSERT OR IGNORE INTO webhook_events(id,event,ref,at) VALUES(?,?,?,?)').bind(eid, String(ev.event || ''), String(data.reference || ''), Date.now()).run();
-  if (ins.meta.changes === 0) return json({ ok: true, duplicate: true });
+  if (await env.DB.prepare('SELECT id FROM webhook_events WHERE id=?').bind(eid).first()) return json({ ok: true, duplicate: true });
+  const done = () => env.DB.prepare('INSERT OR IGNORE INTO webhook_events(id,event,ref,at) VALUES(?,?,?,?)').bind(eid, String(ev.event || ''), String(data.reference || ''), Date.now()).run();
   if (ev.event !== 'charge.success') return json({ ok: true, ignored: ev.event });
   const order = await getOrder(env, String(data.reference || ''));
   if (!order) return json({ ok: true, ignored: 'unknown_reference' });
@@ -853,9 +853,11 @@ async function webhook({ request, env }) {
   if (pre !== 'ok') { await flag(env, order, pre); return json({ ok: true, flagged: pre }); }
   const tx = await paystackVerify(env, order.ref); // confirm with Paystack before trusting the event
   const res = checkTx(order, tx);
-  if (res !== 'ok') { await flag(env, order, res); return json({ ok: true, flagged: res }); }
+  if (/mismatch|^currency_not_/.test(res)) { await flag(env, order, res); await done(); return json({ ok: true, flagged: res }); }
+  if (res !== 'ok') return json({ error: 'not confirmed yet' }, 503); // Paystack sends the event again
   const first = await markPaid(env, order, tx);
   await awardForOrder(env, order);
+  await done();
   return json({ ok: true, paid: true, first });
 }
 
