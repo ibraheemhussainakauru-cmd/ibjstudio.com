@@ -60,7 +60,7 @@ var box=document.getElementById('items');(j.items||[]).forEach(function(i){var d
 document.getElementById('ref').textContent=ref;
 if(j.member){var m=document.getElementById('member');m.hidden=false;m.appendChild(el('p','muted small','Welcome to the IBJers community.'));m.appendChild(el('b',null,j.member.code));m.appendChild(el('p','muted small','Your permanent IBJer ID'));if(j.member.founding)m.appendChild(el('span','found','FOUNDING IBJER'))}
 requestAnimationFrame(function(){w.classList.add('run')})}
-function other(j){h.textContent=j.status==='failed'?'Payment not completed':j.status==='review'?'We are checking your payment':'We could not confirm your payment';s.textContent=j.message||j.error||'Please try again or message us.'}
+function other(j){h.textContent=j.status==='failed'?'Payment not confirmed':j.status==='review'?'We are checking your payment':'We could not confirm your payment';s.textContent=j.message||j.error||'Please try again or message us.'}
 function check(n){fetch('/api/verify?reference='+encodeURIComponent(ref),{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){if(j.status==='paid')paid(j);else if(j.status==='pending'&&n<8){s.textContent='Waiting for confirmation from Paystack…';setTimeout(function(){check(n+1)},3000)}else other(j)}).catch(function(){if(n<3)setTimeout(function(){check(n+1)},3000);else other({error:'Network problem. Your payment is safe. Please reopen this page in a moment.'})})}
 check(0)})();
 </script></body></html>
