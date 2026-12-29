@@ -800,8 +800,15 @@ addEventListener('hashchange',route);route()})();
   (j.products||[]).forEach(function(p){if(seen[p.id]||!tpl[p.k])return;var host=document.querySelector('[id="'+p.h+'"] .cards');if(!host)return;
    var c=tpl[p.k].cloneNode(true);['data-v','data-poster','data-img','data-slug'].forEach(function(a){c.removeAttribute(a)});c.dataset.pid=p.id;c.dataset.id=p.id;setCard(c,p);
    c.querySelectorAll('a.thumb,a.view').forEach(function(a){a.setAttribute('href','#p-'+p.id)});host.appendChild(c)});
-  if(window.IBJ&&window.IBJ.apply)window.IBJ.apply();if(window.__mkRebuild)window.__mkRebuild();
+  covers();if(window.IBJ&&window.IBJ.apply)window.IBJ.apply();if(window.__mkRebuild)window.__mkRebuild();
   if(location.hash.indexOf('#p-')===0)window.dispatchEvent(new Event('hashchange'))}
+ // a section with no cover uses the first picture uploaded in it (or in its sub-sections)
+ function covers(){document.querySelectorAll('a.ntile,.subs a.sub').forEach(function(a){
+   if(getComputedStyle(a).backgroundImage.indexOf('url(')>-1)return;var id=(a.getAttribute('href')||'').slice(1);if(!/^n-[a-z0-9-]+$/.test(id))return;
+   var im=document.querySelector('[id="'+id+'"] .cards .thumb img, [id^="'+id+'-"] .cards .thumb img'),src=im&&im.getAttribute('src');if(!src)return;
+   a.style.background='linear-gradient(transparent 35%,rgba(0,0,0,.8)),url("'+src.replace(/"/g,'%22')+'") center/cover';
+   if(a.classList.contains('sub')){a.style.cssText+=';aspect-ratio:4/3;display:flex;align-items:flex-end;justify-content:center;padding:.8rem;color:#fff'}})}
+ covers();
  try{fetch('/api/catalog').then(function(r){return r.ok?r.json():null}).then(function(j){if(j)apply(j)}).catch(function(){})}catch(e){}
 })();
 </script>
