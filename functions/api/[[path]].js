@@ -1679,7 +1679,7 @@ async function soldCount(env, id) {
 }
 async function catalogPublic({ env }) {
   let rows = [];
-  try { rows = (await env.DB.prepare("SELECT id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source FROM products WHERE source NOT IN ('library','library-tier')").all()).results; } catch { /* table not created yet */ }
+  try { rows = (await env.DB.prepare("SELECT id,slug,title,description,price_usd,kind,hub,niche,status,image,alt,video,poster,sort,source FROM products WHERE source NOT IN ('library','library-tier') ORDER BY rowid").all()).results; } catch { /* table not created yet */ }
   const products = rows.filter((r) => r.status === 'published').map((r) => ({ id: r.id, slug: r.slug, t: r.title, d: r.description, p: r.price_usd, k: r.kind, h: r.hub, n: r.niche, img: r.image, alt: r.alt, v: r.video, poster: r.poster, sort: r.sort, src: r.source }));
   const hidden = rows.filter((r) => r.status !== 'published').map((r) => r.id);
   let nomarket = [];
