@@ -1523,7 +1523,7 @@ async function adminMap({ request, env }) {
 async function adminImage({ request, env }) {
   const b = await readJSON(request, 2900000);
   const id = clean(b.id, 90);
-  if (!/^((book|card)-[a-z0-9-]{3,80}|watermark)$/.test(id)) return json({ error: 'Unknown picture slot.' }, 400);
+  if (!/^((book|card|media-cover)-[a-z0-9-]{3,80}|watermark)$/.test(id)) return json({ error: 'Unknown picture slot.' }, 400);
   if (id.startsWith('book-') && !(await productOf(env, id.slice(5)))) return json({ error: 'Unknown book.' }, 404);
   if (b.remove) {
     await env.DB.prepare('DELETE FROM site_images WHERE id=?').bind(id).run();
@@ -1537,7 +1537,7 @@ async function adminImage({ request, env }) {
   if (!sig || !data.startsWith(sig) || !/^[A-Za-z0-9+/=]+$/.test(data) || data.length > (id === 'watermark' ? 560000 : 1950000)) return json({ error: id === 'watermark' ? 'Please use a PNG or WebP watermark under about 400 KB.' : 'Please use a JPG, PNG or WebP picture under about 1.4 MB.' }, 400);
   const now2 = Date.now();
   await env.DB.prepare('INSERT INTO site_images(id,mime,data_b64,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET mime=excluded.mime,data_b64=excluded.data_b64,updated_at=excluded.updated_at').bind(id, mime, data, now2).run();
-  const url = '/api/img?id=' + id + (id === 'watermark' ? '&v=' + now2 : '');
+  const url = '/api/img?id=' + id + (id === 'watermark' || id.startsWith('media-cover-') ? '&v=' + now2 : '');
   if (id.startsWith('book-')) await env.DB.prepare('UPDATE books SET cover=? WHERE product_id=?').bind(url, id.slice(5)).run();
   await audit(env, request, 'image.upload', typeof b !== 'undefined' && b ? String(b.id || b.key || b.code || b.platform || b.action || '') : '', '');
   return json({ ok: true, url });
@@ -1684,7 +1684,9 @@ async function catalogPublic({ env }) {
   const hidden = rows.filter((r) => r.status !== 'published').map((r) => r.id);
   let nomarket = [];
   try { nomarket = (await env.DB.prepare('SELECT product_id FROM market_hidden').all()).results.map((r) => r.product_id); } catch { /* table not created yet */ }
-  return json({ products, hidden, nomarket }, 200, { 'cache-control': 'public, max-age=30' });
+  const covers = {};
+  try { for (const r of (await env.DB.prepare("SELECT id,updated_at FROM site_images WHERE id LIKE 'media-cover-%'").all()).results) covers[r.id.slice(12)] = '/api/img?id=' + r.id + '&v=' + r.updated_at; } catch { /* no covers yet */ }
+  return json({ products, hidden, nomarket, covers }, 200, { 'cache-control': 'public, max-age=30' });
 }
 function productFields(b, existing) {
   const out = {};
@@ -2143,7 +2145,7 @@ function itemPage(d) {
   const film = itemwa('Hello IBJSTUDIO, I would like "' + p.title + '" turned into an AI film.');
   const custom = type === 'pack' ? '<a class="btn ghost" href="' + escH(itemwa('Hello, I have a topic and want a prompt.')) + '" target="_blank" rel="noopener">Your topic, our prompt: Request a prompt (from $9.99)</a>' : '';
   const made = type === 'novel' ? '<a class="btn ghost" href="' + escH(itemwa('Hello, I would like a novel about\u2026')) + '" target="_blank" rel="noopener">Request a story</a>' : '<a class="btn ghost" href="' + escH(itemwa(type === 'pack' ? 'Hello, I want a video made for my channel.' : 'Hello, I have a film idea.')) + '" target="_blank" rel="noopener">Made for you: custom quote</a>';
-  const body = '<main class="wrap"><p class="crumbs"><a href="/#' + escH(p.hub) + '">&larr; Back</a></p><div class="prod"><div><div class="cv">' + (p.cover ? '<img src="' + escH(p.cover) + '" alt="Cover of ' + escH(p.title) + '">' : '<div class="ph">' + escH(p.title) + '</div>') + '</div></div><div>'
+  const body = '<main class="wrap"><p class="crumbs"><a href="/#' + escH(p.hub) + '">&larr; Back</a></p><div class="prod"><div><div class="cv">' + (p.cover ? '<img src="' + escH(p.cover) + '" alt="Cover of ' + escH(p.title) + '">' : '<div class="ph">' + escH(p.title) + '</div>') + '</div>' + (p.cover ? '<p class="muted">Tap the picture to see it full screen.</p>' : '') + '</div><div>'
     + '<p class="kind">' + escH(ITEMLABEL[type]) + '</p><h1>' + escH(p.title) + '</h1>' + (p.author ? '<p class="muted">by ' + escH(p.author) + '</p>' : '')
     + (adult ? '<p class="notice"><b>18+ only.</b> Mature, dark themes. There is no explicit content.</p>' : '')
     + '<p class="lead desc">' + escH(p.description || '') + '</p>'
@@ -2155,7 +2157,8 @@ function itemPage(d) {
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + escH(p.title) + ' | IBJSTUDIO</title><meta name="description" content="' + escH(desc) + '"><link rel="canonical" href="' + escH(url) + '"><meta name="robots" content="' + (adult ? 'noindex,nofollow' : 'index,follow,max-image-preview:large') + '"><meta name="theme-color" content="#0a0a0a">'
     + '<meta property="og:type" content="website"><meta property="og:site_name" content="IBJSTUDIO"><meta property="og:title" content="' + escH(p.title) + ' | IBJSTUDIO"><meta property="og:description" content="' + escH(desc) + '"><meta property="og:url" content="' + escH(url) + '"><meta property="og:image" content="' + escH(cover) + '"><meta name="twitter:card" content="summary_large_image">'
     + '<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" href="/favicon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><style>' + ITEMCSS + '</style></head><body><div class="wrap"><header class="top"><a class="brand" href="/"><b>IBJ</b>STUDIO</a><nav><a href="/#n-cart">Cart</a><a href="/#n-vault">My Vault</a></nav></header></div>' + body
-    + '<div class="wrap"><footer style="margin:3rem 0 2rem;padding-top:1.2rem;border-top:1px solid var(--line);font-size:.8rem;color:var(--mute)"><a href="/">Home</a> &nbsp; <a href="/p">All products</a><p>&copy; 2026 IBJSTUDIO. All rights reserved.</p></footer></div>' + script + '</body></html>';
+    + '<div class="wrap"><footer style="margin:3rem 0 2rem;padding-top:1.2rem;border-top:1px solid var(--line);font-size:.8rem;color:var(--mute)"><a href="/">Home</a> &nbsp; <a href="/p">All products</a><p>&copy; 2026 IBJSTUDIO. All rights reserved.</p></footer></div>' + script
+    + '<style>.cv{aspect-ratio:auto!important;height:auto!important}.cv img{height:auto!important;object-fit:contain!important;cursor:zoom-in}</style><script>(function(){var i=document.querySelector(".cv img");if(!i)return;i.onclick=function(){var o=document.createElement("div"),f=new Image();o.style.cssText="position:fixed;inset:0;z-index:99;background:#000;display:flex;align-items:center;justify-content:center;cursor:zoom-out";f.src=i.src;f.alt=i.alt;f.style.cssText="max-width:100%;max-height:100%";o.appendChild(f);o.onclick=function(){o.remove()};document.body.appendChild(o)}})()</script></body></html>';
 }
 
 const ITEM_HEAD = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' };
