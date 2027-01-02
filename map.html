@@ -70,7 +70,7 @@ var feats=[],sigs=[],gP,gS,zk=1,sel=null,selName='',mine=null,rot=[-20,-18],paus
 var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function count(el,to){to=+to||0;if(reduce||to<2){el.textContent=to.toLocaleString('en-US');return}var t0=performance.now();(function f(t){var p=Math.min(1,(t-t0)/700);el.textContent=Math.round(to*(2-p)*p).toLocaleString('en-US');if(p<1)requestAnimationFrame(f)})(t0)}
 // The counters stay hidden until 25 IBJers have joined.
-function stats(j){var box=$('statsbox'),show=Number(j.ibjers)>=25;box.hidden=!show;if(!show)return;count($('s1'),j.ibjers);count($('s2'),j.countries);count($('s3'),j.count!=null?j.count:j.signatures)}
+function stats(j){var box=$('statsbox'),show=Number(j.ibjers)>=20;box.hidden=!show;if(!show)return;count($('s1'),j.ibjers);count($('s2'),j.countries);count($('s3'),j.count!=null?j.count:j.signatures)}
 function largest(f){var g=f.geometry;if(g.type!=='MultiPolygon')return f;var best=null,a=-1;g.coordinates.forEach(function(c){var p={type:'Polygon',coordinates:c},ar=d3.geoArea(p);if(ar>a){a=ar;best=p}});return{type:'Feature',properties:f.properties,geometry:best}}
 function draw(){
  var c=ctx,r=BASE*zk,cx=S/2,cy=S/2;proj.rotate(rot).scale(r).translate([cx,cy]);
